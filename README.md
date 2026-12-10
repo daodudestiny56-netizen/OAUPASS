@@ -1,28 +1,340 @@
+<div align="center">
+
 # OAU Pass
 
-One wallet, one scan, for everything students pay for at OAU Ile-Ife: shuttle rides first, then food, print, provisions and services. Built for Builders Jam 2026 (GDG on Campus OAU) on the Novac Payment API.
+**One wallet. One scan. Everything you pay for on campus.**
 
-- Students top up through Novac (card, transfer, USSD, OPay, PalmPay, or their own account number), then scan a sticker and slide to pay.
-- Buses show a **Live Pass** (daily colour and word, ticking clock, rotating inspector QR); shops show a **Live Receipt** and chime on the seller's phone.
-- TMC inspectors verify passes; admins see live trips, sales, payouts, and a books-balance check.
+Shuttle rides, buka food, print shops and more around OAU Ile-Ife, paid from your phone through [Novac](https://developer.novacpayment.com).
 
-**Taking over? Read [HANDOFF.md](./HANDOFF.md).** It has the remaining work, deadlines and credentials checklist.
+Built for **Builders Jam 2026** · GDG on Campus OAU
 
-## Quick start
-```bash
-npm install
-cp .env.example .env.local   # set DEMO_MODE=true and three 32+ char secrets
-npm run dev                  # http://localhost:3000 (judge page: /demo)
+[Try it](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Handoff notes](./HANDOFF.md)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/01-landing.png" alt="OAU Pass landing page" width="230">
+  <img src="docs/screenshots/04-home.png" alt="Wallet home screen" width="230">
+  <img src="docs/screenshots/11-live-pass.png" alt="Live Pass on a bus" width="230">
+</p>
+
+---
+
+## Contents
+1. [The problem](#the-problem)
+2. [What OAU Pass does](#what-oau-pass-does)
+3. [Screens](#screens)
+4. [Features](#features)
+5. [How the money works](#how-the-money-works)
+6. [Architecture](#architecture)
+7. [Security](#security)
+8. [Getting started](#getting-started)
+9. [Configuration](#configuration)
+10. [Testing](#testing)
+11. [For reviewers and testers](#for-reviewers-and-testers)
+12. [API overview](#api-overview)
+13. [Project structure](#project-structure)
+14. [Deployment](#deployment)
+15. [Status and roadmap](#status-and-roadmap)
+16. [Credits and licences](#credits-and-licences)
+
+---
+
+## The problem
+
+In 2026 OAU moved students onto 50 donated CNG shuttle buses that use **paper tickets**. Students walk around looking for tickets, daily transport costs rose from about ₦500 to about ₦800, the Students' Union ran a 72-hour lecture boycott, and the Transport Management Commission (TMC) warned about **counterfeit tickets**. Cash withdrawals on campus carry POS charges of 5 to 10%.
+
+The same cash friction follows students into every cafeteria, stall and print shop.
+
+| Evidence | Source |
+|---|---|
+| Students "walk around in search of paper tickets"; fares up from ~₦500 to ~₦800 a day | IFE ICONS, 2 Apr 2026 |
+| 72-hour lecture boycott over the transport crisis | Premium Times, Apr 2026 |
+| TMC warns of counterfeit shuttle tickets | 21 Jun 2026 |
+| POS charges of 5 to 10% on small cash withdrawals | Great Ife SU, Nov 2024 |
+
+*Everyday-spending pain points (small change, vendor record-keeping) are hypotheses we are validating with student and vendor interviews.*
+
+## What OAU Pass does
+
+**The student scans the seller, not the other way round.** Every bus and shop has a printed QR sticker. The student's phone does the scanning and paying, then shows a live proof that is hard to fake.
+
+1. **Top up** once with Novac: card, bank transfer, USSD, OPay, PalmPay, or a transfer to your own personal OAU Pass account number.
+2. **Scan** the sticker on the bus, at the buka, at the print shop.
+3. **Show your proof.** On a bus, a **Live Pass** the driver reads in a second. At a shop, the vendor's phone chimes and a **Live Receipt** appears on the student's.
+
+| Role | Needs | What they do |
+|---|---|---|
+| **Student** | Any smartphone browser | Top up, scan to pay, see history |
+| **Driver** | Nothing | Looks at the pass: bus name and today's colour |
+| **Vendor** | One smartphone (recommended) | Gets a sticker, hears every payment, creates charge QRs, withdraws to their bank |
+| **Checker** (TMC inspector) | Smartphone | Scans a pass to confirm it is genuine and unused |
+| **Admin** | Laptop | Live dashboard, approves shops, pays out sellers, handles reports |
+
+## Screens
+
+<p align="center">
+  <img src="docs/screenshots/08-shop-amount.png" alt="Pay a shop: amount keypad" width="190">
+  <img src="docs/screenshots/09-shop-confirm.png" alt="Confirm and slide to pay" width="190">
+  <img src="docs/screenshots/12-live-receipt.png" alt="Live Receipt" width="190">
+  <img src="docs/screenshots/14-merchant.png" alt="Vendor live feed" width="190">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/18-admin.png" alt="Admin dashboard" width="760">
+</p>
+
+## Features
+
+### For students
+- Google sign-in and a 30-second onboarding; a **personal Novac account number** is created for you.
+- **Top up** by Novac checkout (card, transfer, USSD, OPay, PalmPay) or by transferring to your own account number.
+- **One scanner** for buses and shops, plus deep links so the phone's normal camera works too. If the camera fails, type the code on the sticker.
+- **Bus boarding:** the server charges the real fare (the client can't lower it), then shows the **Live Pass**.
+- **Shop payments:** amount keypad with quick chips, optional note, a confirm screen that always shows the shop name and a **Verified** badge, then **slide to pay**.
+- **Seller charge QRs:** the vendor types the amount; you scan; the amount is locked.
+- Activity history, a **Places** directory by category, a low-balance nudge, and **Report a problem** on any receipt.
+
+### Anti-fraud proof screens
+- **Live Pass:** full-screen background in **today's colour**, today's code word, a clock that follows *server* time (phones are often wrong), pulse animation, a **15-minute countdown**, and a small **inspector QR that rotates every 30 seconds**. A screenshot is visibly stale.
+- **Live Receipt:** the same treatment for shop payments.
+- Daily colour and word come from an HMAC of the date, so yesterday's screenshot has the wrong colour.
+
+### For vendors
+- Apply in two minutes; an admin verifies and approves each shop.
+- **Merchant mode:** live feed of payments with a **chime and vibration**, today's total, balance available to withdraw.
+- **Charge** button: one-time QR, valid for 5 minutes, auto-detects when the student has paid.
+- Sales by day, **CSV export**, withdrawals to your bank, and a **printable sticker**.
+
+### For TMC and admins
+- **Checker mode:** scan a pass; get *valid*, *already checked*, *expired*, *refunded* or *screenshot (stale code)*.
+- **Live dashboard:** trips, sales, top-ups, payments per hour, busiest places, today's code for briefing drivers, and a **"Books balance"** check.
+- Manage buses and shops, set fares and fees, rotate stickers, **print sticker sheets**, process **payouts** (through Novac or manually), review **problem reports**, **reverse** a payment, assign roles, and read **tester reviews**.
+
+### For judges and testers
+- **Judge mode** (`/demo`): on-screen demo bus and demo shop stickers, a six-step test path, Novac test card details.
+- **Reviewers page** (`/review`): see [below](#for-reviewers-and-testers).
+
+## How the money works
+
+> All amounts are **integer kobo** end to end (₦1 = 100 kobo). Floats are never used for money. Conversion to naira happens only at the screen edge (`lib/money.ts`, `lib/client.ts`) and in one place for Novac.
+
+```
+ Real money in                 Inside OAU Pass (instant, free)             Real money out
+ ─────────────                 ───────────────────────────────             ──────────────
+ Student ──Novac top-up──▶  Student wallet ──pay_payee()──▶ Shop / bus wallet ──settlement──▶ Seller's bank
+                              (verified server-side,         (atomic transfer,                 (Novac transfer or
+                               credited exactly once)         double-entry ledger)              admin-recorded)
 ```
 
-## Stack
-Next.js 15 (App Router) · TypeScript · Tailwind v4 · PostgreSQL (`pg`; embedded PGlite in demo mode) · jose sessions · Novac API · Aspekta + Bricolage Grotesque.
+- **One payment path.** A bus is just a payee with a fixed fare; a shop is a payee where the student chooses the amount. Both go through a single SQL function, `pay_payee()`.
+- **Atomic.** One transaction validates the payee and amount, locks the wallets in a fixed order (no deadlocks), debits, credits, records the ledger entries and, for buses, issues the pass.
+- **Idempotent.** A client key makes double taps and retries safe; Novac webhooks and redirects can arrive in any order and still credit **exactly once**.
+- **Append-only, double-entry ledger.** Database triggers forbid editing or deleting ledger rows. Every transaction's entries sum to zero.
+- **Provably balanced.** The `reconcile` view (shown live on the admin dashboard) checks: wallets = top-ups − payouts, ledger = wallets, no unbalanced transaction, no wallet mismatch.
+- **Limits.** Per-payment cap, daily spend cap, wallet cap, minimum amounts, and a settlement waiting period for new shops. Editable in the `settings` table.
+- **Server decides amounts.** Bus fares come from the database. Seller charges lock their amount. The client is never trusted.
 
-## Scripts
-`npm run dev` · `npm run build` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run e2e` (needs a running server)
+### Novac integration
 
-## Money
-All amounts are integer **kobo** end to end. Naira conversion happens only at the edges (`lib/money.ts`, `lib/client.ts`).
+| Flow | Endpoint | What we do |
+|---|---|---|
+| Top-up checkout | `POST /api/v1/initiate` | Create a pending payment, redirect to Novac's hosted page |
+| Confirm payment | `GET /api/v1/checkout/{ref}/verify` | **Always verify server-side**; check status, amount, currency and live/test domain before crediting |
+| Webhook | our `POST /api/webhooks/novac` | IP allowlist, store the raw event, re-verify with Novac, credit idempotently, **always answer 200** |
+| Personal account number | `POST /api/v1/virtual-account` | One reserved account per student; transfers credit the wallet automatically |
+| Seller payouts | `POST /api/v1/transfers` | Pay a settlement to the seller's bank; manual fallback if payouts need IP whitelisting |
 
-## Licences
-Fonts: Aspekta and Bricolage Grotesque, SIL Open Font License (see `public/fonts`).
+With no Novac keys set, a built-in **mock gateway** stands in so the whole product works end to end (clearly labelled "DEMO CHECKOUT").
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Phone / laptop (PWA)"]
+    S[Student app]:::c --- M[Merchant mode]:::c
+    C[Checker]:::c --- A[Admin]:::c
+  end
+  Browser -->|HTTPS, cookies| API
+  subgraph Next["Next.js 15 on Vercel"]
+    API["Route handlers<br/>(zod, rate limits, origin check)"] --> SVC["Services<br/>pay · topup · merchant · admin"]
+    SVC --> NV[lib/novac.ts]
+  end
+  SVC -->|SQL / RPC| DB[("PostgreSQL<br/>pay_payee · credit_payment<br/>reconcile")]
+  NV -->|Bearer key| NOVAC[(Novac API)]
+  NOVAC -->|webhook| API
+  classDef c fill:#d9f2e2,stroke:#0f5030;
+```
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS v4 with an OAU design system (Ife green, gold, cream, adire pattern) |
+| Type | **Aspekta** (UI) and **Bricolage Grotesque** (headings, money). Only these two. |
+| Database | PostgreSQL via `pg` (Supabase works as a host); **PGlite** (embedded Postgres) in demo mode, running the *same* SQL |
+| Auth | Google OAuth (code flow with `state`), signed HS256 session cookie (`jose`); passwordless demo accounts in demo mode |
+| QR | `qr-scanner` (camera), `qrcode` (stickers, pass, charge) |
+| Payments | Novac Payment API |
+| Live updates | Short polling (3 to 5 s), paused when the tab is hidden |
+
+## Security
+
+| Threat | Defence |
+|---|---|
+| Fake top-up (tampered redirect) | Credit only after a **server-side Novac verify** of status, amount, currency and live domain |
+| Forged webhook | Source IP allowlist **and** re-verification of every event before crediting |
+| Double credit or double charge | Row locks, unique ledger keys, client idempotency keys |
+| Negative balance, races, deadlocks | `SELECT … FOR UPDATE` in a fixed order, `CHECK (balance >= 0)`, parallel and opposite-direction payment tests |
+| Fake sticker | HMAC-signed, versioned QR; admin can revoke a sticker instantly |
+| Sticker-swap scam | Confirm screen always shows the shop name and verified badge; the real vendor's phone does not chime |
+| Screenshot or shared pass | Daily colour, server-synced clock, animation, 15-minute expiry, **30-second rotating inspector code** |
+| Fare tampering | Bus fares are read from the database; the client amount is ignored |
+| Fraudulent merchants | Admin approval, waiting period before the first payout, payout audit trail |
+| CSRF | `SameSite=Lax` cookies plus same-origin checks on every mutating request |
+| XSS and clickjacking | React escaping, strict CSP (`frame-ancestors 'none'`, `object-src 'none'`), no user HTML ever rendered |
+| Open redirects | Only same-site relative `next` paths are honoured |
+| Spam | Database-backed rate limits on money, auth, reports and reviews; honeypot on the public review form |
+| Secrets | Server-only env vars; the app **refuses to start in production without real secrets**; `.env*` is git-ignored |
+| Privacy | Vendors see a payer's first name and initial only; reviewer contact details never leave the admin area |
+| CSV injection | Exports neutralise cells starting with `= + - @` |
+
+## Getting started
+
+**Prerequisites:** Node.js 20+ (developed on 24) and npm. No database or API keys are needed for demo mode.
+
+```bash
+git clone https://github.com/daodudestiny56-netizen/OAUPASS.git
+cd OAUPASS
+npm install
+cp .env.example .env.local
+```
+
+Edit `.env.local`: set `DEMO_MODE=true` and give `SESSION_SECRET`, `STICKER_SECRET` and `DAILY_SECRET` any random strings of 32+ characters (for example `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+
+```bash
+npm run dev          # http://localhost:3000
+```
+
+Open the app and use the one-click **demo accounts**:
+
+| Account | Lands on | Try |
+|---|---|---|
+| **Student** (Ayo, ₦3,700) | `/home` | Top up, scan, board, pay |
+| **Vendor** (Mama Tolu's Kitchen) | `/merchant` | Live feed with chime, Charge, withdraw |
+| **TMC checker** | `/checker` | Scan a pass QR |
+| **Admin** | `/admin` | Dashboard, approvals, payouts, reviews |
+
+Judge page: **`/demo`**. Reset all demo data by deleting the `.data/` folder.
+
+> **Hear the chime:** sign in as the vendor in a second window, press *Turn sound on*, then pay as the student.
+
+## Configuration
+
+Copy `.env.example`. Secrets have dev fallbacks only outside production.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DEMO_MODE` | demo | `true` enables demo logins, seeded data and the mock Novac gateway |
+| `APP_URL` | prod | Public URL (QR codes and redirects use it). Print stickers *after* setting it |
+| `DATABASE_URL` | prod | Postgres connection string (Supabase pooled URL works). Migrations auto-run |
+| `DATABASE_SSL_CA` | optional | CA certificate to verify the database TLS connection |
+| `SESSION_SECRET` | prod | Signs session cookies (32+ chars) |
+| `STICKER_SECRET` | prod | Signs sticker QR codes. **Changing it invalidates printed stickers** |
+| `DAILY_SECRET` | prod | Derives the daily colour and word |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | prod | Google sign-in. Redirect URI: `<APP_URL>/api/auth/google/callback` |
+| `ADMIN_EMAILS` | prod | Comma-separated emails that become admin on first sign-in |
+| `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | prod | Novac keys (test or live; the key decides) |
+| `NOVAC_WEBHOOK_IP` | optional | Allowed webhook source IP (default `18.233.137.110`) |
+| `REQUIRE_LIVE_DOMAIN` | prod | `true` rejects Novac test-mode payments |
+
+## Testing
+
+```bash
+npm run typecheck && npm run lint
+npm test                                   # 49 tests
+npm run build && PGLITE_DIR=.data/e2e npx next start -p 3100
+BASE_URL=http://localhost:3100 npm run e2e # 106 HTTP checks (run against a clean database)
+```
+
+| Suite | What it proves |
+|---|---|
+| `tests/db.test.ts` (23) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
+| `tests/flow.test.ts` (17) | Mock-Novac top-up, webhook replays, late "failed" events, bank-transfer deposits, sticker signing and revocation, boarding, checker verdicts (valid, repeat, screenshot, forged, expired), charges, settlements, activity |
+| `tests/money.test.ts`, `tests/signing.test.ts` (9) | Kobo maths and fee rounding; sticker, daily-code and rotating-code HMACs |
+| `scripts/e2e.mjs` (106) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
+
+## For reviewers and testers
+
+We are putting OAU Pass in front of about **10 testers**. If that is you, thank you.
+
+1. Open **`/demo`** (the test page) and sign in with a demo account. No real money moves in demo mode.
+2. Follow the six steps: top up, board the demo bus, pay the demo shop, check the pass, see the books.
+3. Open **`/review`** and tell us how it felt: four star ratings (overall, ease, speed, trust), whether you would use it, what you liked, what to fix. **No account needed.** Contact details are optional and never shown publicly.
+
+<p align="center">
+  <img src="docs/screenshots/03-review.png" alt="Reviewers page" width="260">
+</p>
+
+For the team, **Admin → Reviews** shows average scores, the would-you-use-it split, who tested, and every comment. Reviews can be **published** to the landing page (only when the tester agreed to be quoted) and exported as CSV.
+
+## API overview
+
+All endpoints return JSON and use cookie auth. Mutations enforce same-origin and are validated with zod.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `GET /api/auth/google`, `GET /api/auth/google/callback`, `POST /api/auth/demo`, `POST /api/auth/logout` |
+| Account | `GET /api/me`, `POST /api/onboarding`, `GET /api/activity` |
+| Top-up | `POST /api/topup/initiate`, `GET /api/topup/verify`, `POST /api/webhooks/novac` |
+| Paying | `GET /api/payee`, `POST /api/pay`, `GET /api/pass/:id`, `GET /api/receipt/:id`, `POST /api/report` |
+| Inspector | `POST /api/check` |
+| Seller | `GET /api/merchant/overview`, `POST /api/merchant/apply`, `POST /api/merchant/charges`, `GET/DELETE /api/charge/:id`, `GET /api/merchant/sales`, `GET/POST /api/merchant/settlements`, `POST /api/merchant/bank` |
+| Admin | `/api/admin/stats`, `payees`, `payments`, `settlements`, `reports`, `reviews`, `roles` |
+| Reviews | `POST /api/feedback` (public) |
+| Demo only | `POST /api/mock-novac/:ref`, `POST /api/topup/simulate-transfer` |
+
+## Project structure
+
+```
+db/migrations/        SQL schema and every money function (start with 001_init.sql)
+lib/
+  db.ts               Postgres / PGlite adapter + migration runner
+  api.ts              Route wrapper: auth, validation, origin check, rate limit, error mapping
+  novac.ts            Novac client + mock gateway
+  signing.ts          Sticker HMAC, daily colour/word, rotating pass code
+  money.ts            Kobo helpers
+  services/           pay, topup, merchant, admin, check, feedback, users
+app/
+  (app)/              Student shell: home, topup, pay, p/, c/, places, activity, merchant/*, checker
+  pass/, receipt/     Full-screen Live Pass and Live Receipt
+  admin/              Admin console
+  review/, demo/      Reviewers page and judge mode
+  api/                REST endpoints
+components/           UI kit, scanner, pay flow, proof screens, stickers
+public/fonts/         Aspekta and Bricolage Grotesque (SIL OFL)
+tests/, scripts/      vitest suites and the HTTP end-to-end script
+```
+
+## Deployment
+
+1. Create a Postgres database (Supabase is fine) and copy its pooled connection string into `DATABASE_URL`.
+2. Deploy to Vercel. Set every **prod** variable from [Configuration](#configuration), with `DEMO_MODE=false` and `REQUIRE_LIVE_DOMAIN=true` for live payments.
+3. Add `<APP_URL>/api/webhooks/novac` as the webhook URL in the Novac dashboard (test and live).
+4. Sign in with an address listed in `ADMIN_EMAILS`, then use **Admin → People** to add checkers and **Admin → Buses & shops** to create buses and approve shops.
+5. Print stickers from **Admin → Stickers** (choose *Save as PDF* in the print dialog).
+
+Do not use PGlite on serverless hosting: it is not persistent. Production needs `DATABASE_URL`.
+
+## Status and roadmap
+
+**Working today (demo credentials):** the full product described above, covered by 49 unit and integration tests and 106 end-to-end checks.
+
+**Next:** real credentials (Google, Novac, database), verification of the Novac client against the live service (amount unit, webhook field names, payout rules), a real-device QA pass, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
+
+**Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
+
+## Credits and licences
+
+OAU Pass is a **student-built prototype and pilot proposal**. It is **not affiliated with OAU or TMC**; fares, fees and limits are example values set by the admin.
+
+Fonts: [Aspekta](https://github.com/ivodolenc/aspekta) and [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), both under the SIL Open Font License (licence files in `public/fonts`).

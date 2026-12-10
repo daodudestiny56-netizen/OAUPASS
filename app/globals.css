@@ -1,26 +1,127 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * The only two typefaces in the product: Aspekta (UI text) and Bricolage Grotesque (headings, money).
+ * Aspekta has no naira sign, so the stack falls back glyph-by-glyph to Bricolage's latin-ext file,
+ * which does. (Both are SIL OFL, licences in /public/fonts.)
+ */
+@font-face {
+  font-family: "Aspekta";
+  src: url("/fonts/aspekta-vf.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bricolage";
+  src: url("/fonts/bricolage-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage";
+  src: url("/fonts/bricolage-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* OAU Pass design tokens. Colours come from the OAU campus: Ife green, gold, and cream paper. */
+@theme {
+  --font-sans: "Aspekta", "Bricolage", sans-serif;
+  --font-display: "Bricolage", "Aspekta", sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-ife-50: #effaf3;
+  --color-ife-100: #d9f2e2;
+  --color-ife-200: #b3e4c6;
+  --color-ife-300: #7fcf9f;
+  --color-ife-400: #46b374;
+  --color-ife-500: #1f9a58;
+  --color-ife-600: #147d46;
+  --color-ife-700: #11643a;
+  --color-ife-800: #0f5030;
+  --color-ife-900: #0b3d25;
+  --color-ife-950: #062416;
+
+  --color-gold-100: #fdf1c2;
+  --color-gold-300: #fbd75c;
+  --color-gold-400: #f9c82e;
+  --color-gold-500: #f2b705;
+  --color-gold-600: #cf9700;
+  --color-gold-700: #a67500;
+
+  --color-cream: #fbf7ea;
+  --color-paper: #fffdf6;
+  --color-ink: #0f1f17;
+  --color-clay: #b3341f;
+  --color-clay-soft: #fbe4de;
+
+  --shadow-pop: 0 2px 0 0 rgb(15 31 23 / 0.9);
+  --shadow-card: 0 1px 0 rgb(15 31 23 / 0.04), 0 8px 24px -12px rgb(15 31 23 / 0.18);
+
+  --animate-ring: ring 2.4s ease-out infinite;
+  --animate-chime: chime 0.6s cubic-bezier(0.2, 1.2, 0.4, 1);
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-nudge: nudge 1.6s ease-in-out infinite;
+
+  @keyframes ring {
+    0% { transform: scale(0.85); opacity: 0.65; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+  @keyframes chime {
+    0% { transform: scale(0.9); background-color: var(--color-gold-300); }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes rise {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes nudge {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(6px); }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  button, [role="button"], a { touch-action: manipulation; }
+  :focus-visible {
+    outline: 3px solid var(--color-gold-500);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+@layer utilities {
+  .tnum { font-variant-numeric: tabular-nums; }
+  .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .pt-safe { padding-top: max(0.5rem, env(safe-area-inset-top)); }
+
+  /* Adire-inspired pattern (Yoruba indigo-resist cloth), in OAU green and gold. */
+  .adire {
+    background-color: var(--color-ife-800);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23f2b705' stroke-opacity='.2' stroke-width='1.5'%3E%3Cpath d='M28 4l24 24-24 24L4 28z'/%3E%3Ccircle cx='28' cy='28' r='6'/%3E%3C/g%3E%3Cg fill='%23f2b705' fill-opacity='.2'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='56' cy='0' r='3'/%3E%3Ccircle cx='0' cy='56' r='3'/%3E%3Ccircle cx='56' cy='56' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ring, .animate-nudge, .animate-rise { animation: none !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; }
 }

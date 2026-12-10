@@ -106,7 +106,7 @@ export async function createPayee(
   db: Db,
   admin: User,
   i: { kind: "transport" | "merchant"; code: string; name: string; category?: string; location?: string; fareKobo?: number;
-       routeName?: string; plate?: string; ownerEmail?: string; feeBps?: number; state: string },
+       routeName?: string; plate?: string; ownerEmail?: string; feeBps?: number; isDemo?: boolean; state: string },
 ) {
   if (i.kind === "transport" && !i.fareKobo) throw new AppError(400, "VALIDATION", "Buses need a fare.");
   let ownerId: string | null = null;
@@ -117,9 +117,9 @@ export async function createPayee(
   }
   const exists = await db.query("select 1 from payees where code = $1", [i.code.toUpperCase()]);
   if (exists.rowCount) throw new AppError(409, "CODE_TAKEN", "That code is already in use.");
-  const r = await db.query<{ id: string }>("select create_payee($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false) as id", [
+  const r = await db.query<{ id: string }>("select create_payee($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) as id", [
     i.kind, i.code.toUpperCase(), i.name, i.category ?? null, i.location ?? null, ownerId,
-    i.kind === "transport" ? i.fareKobo : null, i.routeName ?? null, i.plate ?? null, i.state,
+    i.kind === "transport" ? i.fareKobo : null, i.routeName ?? null, i.plate ?? null, i.state, i.isDemo ?? false,
   ]);
   if (i.feeBps) await db.query("update payees set fee_bps = $2 where id = $1", [r.rows[0].id, i.feeBps]);
   await audit(db, admin.id, "create_payee", r.rows[0].id, { code: i.code });

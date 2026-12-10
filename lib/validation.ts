@@ -79,6 +79,7 @@ export const adminPayeeSchema = z.object({
   plate: z.string().trim().max(20).optional(),
   ownerEmail: z.email().optional().or(z.literal("")),
   feeBps: z.number().int().min(0).max(500).optional(),
+  isDemo: z.boolean().optional(),
   state: z.enum(["pending", "active", "suspended"]).default("active"),
 });
 

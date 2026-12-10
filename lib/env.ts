@@ -1,0 +1,80 @@
+// Central configuration. Read lazily so tests and scripts can set process.env first.
+// Secrets have fixed dev fallbacks ONLY outside production; in production they are mandatory.
+
+const isProd = () => process.env.NODE_ENV === "production";
+
+function secret(name: string, devFallback: string): string {
+  const v = process.env[name];
+  if (v && v.length >= 16) return v;
+  if (isProd()) throw new Error(`${name} must be set (at least 16 characters) in production`);
+  return devFallback;
+}
+
+function optional(name: string): string | undefined {
+  const v = process.env[name]?.trim();
+  return v ? v : undefined;
+}
+
+export const env = {
+  get isProd() {
+    return isProd();
+  },
+  /** Demo mode: demo logins, seeded sample data, and a fake Novac gateway when no keys are set. */
+  get demoMode() {
+    return process.env.DEMO_MODE === "true";
+  },
+  get appName() {
+    return "OAU Pass";
+  },
+  get appUrl() {
+    return (optional("APP_URL") ?? "http://localhost:3000").replace(/\/+$/, "");
+  },
+  get databaseUrl() {
+    return optional("DATABASE_URL");
+  },
+  get databaseCa() {
+    return optional("DATABASE_SSL_CA");
+  },
+  get pgliteDir() {
+    return optional("PGLITE_DIR") ?? ".data/pglite";
+  },
+  get sessionSecret() {
+    return secret("SESSION_SECRET", "dev-only-session-secret-change-me-0001");
+  },
+  get stickerSecret() {
+    return secret("STICKER_SECRET", "dev-only-sticker-secret-change-me-0002");
+  },
+  get dailySecret() {
+    return secret("DAILY_SECRET", "dev-only-daily-secret-change-me-0003");
+  },
+  get googleClientId() {
+    return optional("GOOGLE_CLIENT_ID");
+  },
+  get googleClientSecret() {
+    return optional("GOOGLE_CLIENT_SECRET");
+  },
+  /** Comma separated emails that become admins on first sign-in. */
+  get adminEmails(): string[] {
+    return (optional("ADMIN_EMAILS") ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+  },
+  get novacPublicKey() {
+    return optional("NOVAC_PUBLIC_KEY");
+  },
+  get novacSecretKey() {
+    return optional("NOVAC_SECRET_KEY");
+  },
+  get novacWebhookIps(): string[] {
+    return (optional("NOVAC_WEBHOOK_IP") ?? "18.233.137.110").split(",").map((s) => s.trim());
+  },
+  /** Reject checkout payments whose Novac `domain` is "test" (set true in production). */
+  get requireLiveDomain() {
+    return process.env.REQUIRE_LIVE_DOMAIN === "true";
+  },
+};
+
+export function hasGoogle(): boolean {
+  return Boolean(env.googleClientId && env.googleClientSecret);
+}

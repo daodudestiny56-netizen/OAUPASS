@@ -32,6 +32,9 @@ export const env = {
   get databaseUrl() {
     return optional("DATABASE_URL");
   },
+  get databaseUrlUnpooled() {
+    return optional("DATABASE_URL_UNPOOLED");
+  },
   get databaseCa() {
     return optional("DATABASE_SSL_CA");
   },

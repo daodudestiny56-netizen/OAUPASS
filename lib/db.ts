@@ -14,10 +14,13 @@ export interface Queryable {
 export interface Db extends Queryable {
   tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T>;
 }
+interface ClosableDb extends Db {
+  close(): Promise<void>;
+}
 
 const int8 = (v: string) => Number(v); // kobo fits safely in a double (< 9e15)
 
-async function createPg(url: string): Promise<Db> {
+async function createPg(url: string): Promise<ClosableDb> {
   const { Pool, types } = await import("pg");
   types.setTypeParser(20, int8);
   types.setTypeParser(1700, int8); // numeric: sum(bigint) yields numeric; all values are whole kobo
@@ -40,6 +43,7 @@ async function createPg(url: string): Promise<Db> {
   });
   return {
     ...wrap(pool),
+    close: () => pool.end(),
     async tx(fn) {
       const client = await pool.connect();
       try {
@@ -129,13 +133,23 @@ async function boot(): Promise<Db> {
   let db: Db;
   if (env.databaseUrl) {
     db = await createPg(env.databaseUrl);
+    if (env.databaseUrlUnpooled && env.databaseUrlUnpooled !== env.databaseUrl) {
+      const migrationDb = await createPg(env.databaseUrlUnpooled);
+      try {
+        await migrate(migrationDb);
+      } finally {
+        await migrationDb.close();
+      }
+    } else {
+      await migrate(db);
+    }
   } else {
     if (env.isProd && !env.demoMode) {
       throw new Error("DATABASE_URL is required in production (or set DEMO_MODE=true for a demo deploy).");
     }
     db = await createPglite(false);
+    await migrate(db);
   }
-  await migrate(db);
   if (env.demoMode) {
     const { seedDemo } = await import("./seed");
     await seedDemo(db);

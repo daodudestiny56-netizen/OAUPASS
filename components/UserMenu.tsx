@@ -53,6 +53,7 @@ export function UserMenu({ name, role, hasShop }: { name: string; role: string; 
             <Link href="/admin" onClick={() => setOpen(false)} className={link}>Admin dashboard</Link>
           )}
           <Link href="/demo" onClick={() => setOpen(false)} className={link}>Demo &amp; judge mode</Link>
+          <Link href="/review" onClick={() => setOpen(false)} className={link}>Leave a review</Link>
           <button onClick={signOut} className={`${link} w-full text-clay`}>
             <IconSignOut className="size-5" /> Sign out
           </button>

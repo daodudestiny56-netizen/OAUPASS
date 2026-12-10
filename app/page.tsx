@@ -4,8 +4,11 @@ import { DemoLogin } from "@/components/DemoLogin";
 import { IconArrow, IconBus, IconScan, IconShield, IconStore, IconWallet } from "@/components/icons";
 import { Logo } from "@/components/Logo";
 import { PassPreview } from "@/components/PassPreview";
+import { Testimonials } from "@/components/Testimonials";
 import { getUser, safeNext } from "@/lib/auth";
+import { getDb } from "@/lib/db";
 import { env, hasGoogle } from "@/lib/env";
+import { publicQuotes, publicStats } from "@/lib/services/feedback";
 
 const ERRORS: Record<string, string> = {
   google_not_configured: "Google sign-in isn't set up yet. Use a demo account below.",
@@ -20,6 +23,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const next = safeNext(sp.next);
   if (user) redirect(user.onboarded ? next : `/onboarding?next=${encodeURIComponent(next)}`);
   const google = hasGoogle();
+  const db = await getDb();
+  const [quotes, reviewStats] = await Promise.all([publicQuotes(db, 3), publicStats(db)]);
 
   return (
     <div className="min-h-dvh">
@@ -121,7 +126,13 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
+      <Testimonials quotes={quotes} stats={reviewStats} />
+
       <footer className="border-t border-ink/10 px-5 py-8 text-center text-sm text-ink/60">
+        <p className="mb-2 flex items-center justify-center gap-4 font-bold text-ife-700">
+          <Link href="/review" className="hover:underline">Review OAU Pass</Link>
+          <Link href="/demo" className="hover:underline">Judge mode</Link>
+        </p>
         OAU Pass is a student-built prototype and pilot proposal. It is not affiliated with OAU or TMC.
       </footer>
     </div>

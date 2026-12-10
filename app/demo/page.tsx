@@ -73,6 +73,14 @@ export default async function DemoPage() {
           )}
         </section>
 
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold">Done testing?</h2>
+            <p className="text-sm text-ink/70">Two minutes of honest feedback helps us a lot. No account needed.</p>
+          </div>
+          <ButtonLink href="/review" variant="gold">Leave a review</ButtonLink>
+        </Card>
+
         <Card className="space-y-2">
           <h2 className="text-xl font-extrabold">Novac test details</h2>
           <p className="text-sm text-ink/70">If you see Novac&apos;s real test checkout:</p>

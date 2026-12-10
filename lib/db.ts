@@ -1,6 +1,6 @@
 // One database interface, two engines: PostgreSQL (DATABASE_URL) or PGlite (embedded, demo/dev).
 // Both run the same SQL migrations in /db/migrations.
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { env } from "./env";
 
@@ -59,6 +59,7 @@ async function createPg(url: string): Promise<Db> {
 
 async function createPglite(memory: boolean): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
+  if (!memory) mkdirSync(env.pgliteDir, { recursive: true }); // PGlite won't create parent folders
   // 20 = int8 (bigint), 1700 = numeric (what sum(bigint) returns): all our values are whole kobo.
   const pg = new PGlite(memory ? undefined : env.pgliteDir, { parsers: { 20: int8, 1700: int8 } });
   await pg.waitReady;

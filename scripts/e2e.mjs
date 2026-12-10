@@ -233,6 +233,35 @@ let tripId, passSecret;
   check("sign-out clears the session", (await student.json("/api/auth/logout", { method: "POST", body: {} })).status === 200 && (await student.json("/api/me")).status === 401);
 }
 
+console.log("\nTester reviews");
+{
+  const good = { name: "Bola", testerRole: "student", ratingOverall: 5, ratingEase: 4, ratingSpeed: 5, ratingTrust: 4, wouldUse: "yes", liked: "Paying took two seconds and the pass looked legit.", improve: "Add dark mode", device: "android", contact: "bola@example.com", quoteOk: true };
+  check("review page is public", (await anon.req("/review")).status === 200);
+  const r1 = await anon.json("/api/feedback", { body: good });
+  check("anonymous tester can submit a review", r1.status === 200);
+  check("missing rating rejected", (await anon.json("/api/feedback", { body: { ...good, ratingTrust: 0 } })).status === 400);
+  check("invalid role rejected", (await anon.json("/api/feedback", { body: { ...good, testerRole: "hacker" } })).status === 400);
+  check("overlong text rejected", (await anon.json("/api/feedback", { body: { ...good, liked: "x".repeat(1001) } })).status === 400);
+  const before = (await admin.json("/api/admin/reviews")).data.summary.count;
+  await anon.json("/api/feedback", { body: { ...good, name: "Spam", website: "http://spam.example" } });
+  check("honeypot submissions are silently dropped", (await admin.json("/api/admin/reviews")).data.summary.count === before);
+  check("cross-origin review POST blocked", (await anon.json("/api/feedback", { body: good, headers: { Origin: "https://evil.example" } })).status === 403);
+  check("students can't read reviews", (await merchant.json("/api/admin/reviews")).status === 403);
+  const list = await admin.json("/api/admin/reviews");
+  const mine = list.data.reviews.find((r) => r.name === "Bola");
+  check("admin sees review with scores and summary", mine?.overall === 5 && list.data.summary.avg.overall >= 5 && list.data.summary.wouldUse.yes >= 1);
+  check("unapproved reviews are not public", !(await (await anon.req("/")).text()).includes("two seconds"));
+  check("admin can publish a review", (await admin.json("/api/admin/reviews", { method: "PATCH", body: { id: mine.id, approved: true } })).status === 200);
+  const landing = await (await anon.req("/")).text();
+  check("approved review appears on the landing page", landing.includes("two seconds"));
+  check("contact details never appear publicly", !landing.includes("bola@example.com"));
+  const csv = await admin.req("/api/admin/reviews?format=csv");
+  check("admin can export reviews as CSV", csv.status === 200 && (await csv.text()).includes("Would use"));
+  check("admin reviews page renders", (await admin.req("/admin/reviews")).status === 200);
+  for (let i = 0; i < 7; i++) await anon.json("/api/feedback", { body: good });
+  check("review spam is rate limited (429)", (await anon.json("/api/feedback", { body: good })).status === 429);
+}
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {
   console.log("Failed:\n - " + failures.join("\n - "));

@@ -45,10 +45,10 @@ export default async function HomePage() {
           {rides >= 1 ? `Enough for ${rides} shuttle ${rides === 1 ? "ride" : "rides"}` : "Not enough for a ride yet. Top up to board."}
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <ButtonLink href="/topup" variant="gold" size="md">
+          <ButtonLink href="/topup" variant="gold" size="md" className="whitespace-nowrap px-3">
             <IconWallet className="size-5" /> Top up
           </ButtonLink>
-          <ButtonLink href="/pay" variant="outline" size="md">
+          <ButtonLink href="/pay" variant="outline" size="md" className="whitespace-nowrap px-3">
             <IconScan className="size-5" /> Scan to pay
           </ButtonLink>
         </div>

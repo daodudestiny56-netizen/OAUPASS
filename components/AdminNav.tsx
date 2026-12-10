@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/payments", label: "Top-ups" },
   { href: "/admin/settlements", label: "Payouts", key: "settlements" as const },
   { href: "/admin/reports", label: "Reports", key: "reports" as const },
+  { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/stickers", label: "Stickers" },
   { href: "/admin/people", label: "People" },
 ];

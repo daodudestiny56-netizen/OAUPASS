@@ -39,14 +39,14 @@ export async function seedDemo(db: Db): Promise<void> {
   await db.query("update profiles set role = 'checker' where email = $1", [DEMO_EMAILS.checker]);
 
   const buses: [string, string, string, number, boolean][] = [
-    ["BUS-14", "Bus 14", "Mayfair ⇄ Campus", 10000, false],
-    ["BUS-07", "Bus 07", "Sabo ⇄ Campus", 10000, false],
-    ["BUS-22", "Bus 22", "Parakin ⇄ Campus", 15000, false],
-    ["BUS-99", "BUS 99 (demo)", "Demo route ⇄ Campus", 10000, true],
+    ["BUS-14", "Bus 14", "Mayfair to Campus", 10000, false],
+    ["BUS-07", "Bus 07", "Sabo to Campus", 10000, false],
+    ["BUS-22", "Bus 22", "Parakin to Campus", 15000, false],
+    ["BUS-99", "BUS 99 (demo)", "Demo route to Campus", 10000, true],
   ];
   for (const [code, name, route, fare, demo] of buses) {
     await db.query("select create_payee('transport',$1,$2,'transport',$3,null,$4,$5,null,'active',$6)", [
-      code, name, route.split(" ⇄ ")[0], fare, route, demo,
+      code, name, route.split(" to ")[0], fare, route, demo,
     ]);
   }
 

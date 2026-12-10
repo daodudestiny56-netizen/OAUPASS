@@ -59,7 +59,7 @@ export function AdminDashboard({ initial }: { initial: Stats }) {
           <h2 className="mb-3 text-lg font-bold">Payments by hour</h2>
           <div className="flex h-40 items-end gap-1" role="img" aria-label="Payments per hour today">
             {s.perHour.map((h) => (
-              <div key={h.hour} className="group flex flex-1 flex-col items-center justify-end gap-1">
+              <div key={h.hour} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-[10px] font-bold text-ink/60 opacity-0 group-hover:opacity-100">{h.count || ""}</span>
                 <div
                   className={cx("w-full rounded-t-md", h.hour === hour ? "bg-gold-500" : "bg-ife-600")}

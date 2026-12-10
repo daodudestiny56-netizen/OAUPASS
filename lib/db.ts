@@ -20,6 +20,7 @@ const int8 = (v: string) => Number(v); // kobo fits safely in a double (< 9e15)
 async function createPg(url: string): Promise<Db> {
   const { Pool, types } = await import("pg");
   types.setTypeParser(20, int8);
+  types.setTypeParser(1700, int8); // numeric: sum(bigint) yields numeric; all values are whole kobo
   const local = /localhost|127\.0\.0\.1/.test(url);
   const ca = env.databaseCa;
   const pool = new Pool({
@@ -58,15 +59,20 @@ async function createPg(url: string): Promise<Db> {
 
 async function createPglite(memory: boolean): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite(memory ? undefined : env.pgliteDir, { parsers: { 20: int8 } });
+  // 20 = int8 (bigint), 1700 = numeric (what sum(bigint) returns): all our values are whole kobo.
+  const pg = new PGlite(memory ? undefined : env.pgliteDir, { parsers: { 20: int8, 1700: int8 } });
   await pg.waitReady;
   const wrap = (c: {
-    query: (t: string, p?: unknown[]) => Promise<{ rows: Row[]; affectedRows?: number }>;
+    query: (t: string, p?: unknown[]) => Promise<{ rows: Row[]; affectedRows?: number; fields: { name: string; dataTypeID: number }[] }>;
     exec: (t: string) => Promise<unknown>;
   }): Queryable => ({
     async query<T extends Row>(text: string, params?: unknown[]) {
       const r = await c.query(text, params);
-      return { rows: r.rows as T[], rowCount: r.affectedRows ?? r.rows.length };
+      // PGlite ignores custom parsers for numeric; sum(bigint) is numeric, so convert here.
+      const numeric = r.fields.filter((f) => f.dataTypeID === 1700).map((f) => f.name);
+      if (numeric.length) for (const row of r.rows) for (const n of numeric) if (typeof row[n] === "string") row[n] = Number(row[n]);
+      // PGlite reports affectedRows = 0 for SELECTs, so prefer the row count when there are rows.
+      return { rows: r.rows as T[], rowCount: r.rows.length > 0 ? r.rows.length : (r.affectedRows ?? 0) };
     },
     async exec(text: string) {
       await c.exec(text);

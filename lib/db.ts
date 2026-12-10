@@ -113,7 +113,7 @@ export async function createTestDb(): Promise<Db> {
 export async function resetTestDb(db: Db): Promise<void> {
   await db.exec(`
     truncate profiles, wallets, virtual_accounts, payees, payments, transactions, wallet_ledger,
-      trips, charges, settlements, problem_reports, webhook_events, audit_log, rate_limits, mock_novac
+      trips, charges, settlements, problem_reports, webhook_events, audit_log, rate_limits, mock_novac, feedback
       restart identity cascade;
     alter sequence merchant_code_seq restart with 1;
     alter sequence receipt_seq restart with 100001;

@@ -103,4 +103,25 @@ export const adminReportSchema = z.object({ reportId: z.number().int().positive(
 
 export const adminRoleSchema = z.object({ email: z.email(), role: z.enum(["student", "checker", "admin"]) });
 
+const stars = z.number().int().min(1, "Please rate every question.").max(5);
+
+export const feedbackSchema = z.object({
+  name: z.string().trim().max(60).optional(),
+  testerRole: z.enum(["student", "vendor", "driver_tmc", "other"]),
+  ratingOverall: stars,
+  ratingEase: stars,
+  ratingSpeed: stars,
+  ratingTrust: stars,
+  wouldUse: z.enum(["yes", "maybe", "no"]),
+  liked: z.string().trim().max(1000).optional(),
+  improve: z.string().trim().max(1000).optional(),
+  device: z.enum(["android", "iphone", "laptop", "other"]).optional(),
+  contact: z.string().trim().max(120).optional(),
+  quoteOk: z.boolean(),
+  /** Honeypot: real people never fill this in. */
+  website: z.string().max(200).optional(),
+});
+
+export const reviewModerationSchema = z.object({ id: z.number().int().positive(), approved: z.boolean() });
+
 export const demoLoginSchema = z.object({ persona: z.enum(["student", "merchant", "admin", "checker"]) });

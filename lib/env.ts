@@ -19,9 +19,10 @@ export const env = {
   get isProd() {
     return isProd();
   },
-  /** Demo mode: demo logins, seeded sample data, and a fake Novac gateway when no keys are set. */
+  /** Demo mode is always off once Novac keys are set, so demo admin never sits next to real money. */
   get demoMode() {
-    return process.env.DEMO_MODE === "true";
+    const hasNovacKey = Boolean(optional("NOVAC_PUBLIC_KEY") || optional("NOVAC_SECRET_KEY"));
+    return process.env.DEMO_MODE === "true" && !hasNovacKey;
   },
   get appName() {
     return "OAU Pass";

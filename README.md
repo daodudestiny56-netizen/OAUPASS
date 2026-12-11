@@ -143,7 +143,7 @@ The same cash friction follows students into every cafeteria, stall and print sh
 | Confirm payment | `GET /api/v1/checkout/{ref}/verify` | **Always verify server-side**; check status, amount, currency and live/test domain before crediting |
 | Webhook | our `POST /api/webhooks/novac` | IP allowlist, store the raw event, re-verify with Novac, credit idempotently, **always answer 200** |
 | Personal account number | `POST /api/v1/virtual-account` | One reserved account per student; transfers credit the wallet automatically |
-| Seller payouts | `POST /api/v1/transfers` | Pay a settlement to the seller's bank; manual fallback if payouts need IP whitelisting |
+| Seller payouts | `POST /api/v1/transfers` | Send a settlement to the seller's bank. It stays *processing* until an admin confirms the money arrived; manual fallback if payouts need IP whitelisting |
 
 With no Novac keys set, a built-in **mock gateway** stands in so the whole product works end to end (clearly labelled "DEMO CHECKOUT").
 
@@ -253,7 +253,7 @@ Copy `.env.example`. Secrets have dev fallbacks only outside production.
 npm run typecheck && npm run lint
 npm test                                   # 49 tests
 npm run build && PGLITE_DIR=.data/e2e npx next start -p 3100
-BASE_URL=http://localhost:3100 npm run e2e # 106 HTTP checks (run against a clean database)
+BASE_URL=http://localhost:3100 npm run e2e # 107 HTTP checks (run against a clean database)
 ```
 
 | Suite | What it proves |
@@ -261,7 +261,7 @@ BASE_URL=http://localhost:3100 npm run e2e # 106 HTTP checks (run against a clea
 | `tests/db.test.ts` (23) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
 | `tests/flow.test.ts` (17) | Mock-Novac top-up, webhook replays, late "failed" events, bank-transfer deposits, sticker signing and revocation, boarding, checker verdicts (valid, repeat, screenshot, forged, expired), charges, settlements, activity |
 | `tests/money.test.ts`, `tests/signing.test.ts` (9) | Kobo maths and fee rounding; sticker, daily-code and rotating-code HMACs |
-| `scripts/e2e.mjs` (106) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
+| `scripts/e2e.mjs` (107) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
 
 ## For reviewers and testers
 
@@ -327,7 +327,7 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 ## Status and roadmap
 
-**Working today (demo credentials):** the full product described above, covered by 49 unit and integration tests and 106 end-to-end checks.
+**Working today (demo credentials):** the full product described above, covered by 49 unit and integration tests and 107 end-to-end checks.
 
 **Next:** real credentials (Google, Novac, database), verification of the Novac client against the live service (amount unit, webhook field names, payout rules), a real-device QA pass, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
 

@@ -210,7 +210,10 @@ export async function resolveReport(db: Db, admin: User, reportId: number, actio
   await audit(db, admin.id, `report_${action}`, String(reportId), {});
 }
 
-/** Pay a settlement through Novac transfers; falls back to leaving it for manual payment on failure. */
+/**
+ * Send a settlement through Novac transfers. Novac accepting the request does not prove the money reached
+ * the bank, so it stays 'processing' until an admin confirms it and marks it paid (or rejects it).
+ */
 export async function sendSettlement(db: Db, admin: User, settlementId: string) {
   const ref = `OPS${ulid()}`;
   await db.query("select start_settlement($1,$2)", [settlementId, ref]);
@@ -231,8 +234,8 @@ export async function sendSettlement(db: Db, admin: User, settlementId: string) 
       narration: "OAU Pass settlement",
     });
     if (!res.ok) throw new Error("transfer not accepted");
-    await db.query("select finish_settlement($1,$2,$3)", [settlementId, ref, admin.id]);
-    return { status: "paid" as const, reference: ref };
+    await audit(db, admin.id, "settlement_sent", settlementId, { ref, amount_kobo: s.amount_kobo });
+    return { status: "processing" as const, reference: ref };
   } catch (e) {
     // Leave it 'processing': the reference is stored so it can be checked at Novac, then marked paid or rejected.
     console.error("[settlement] transfer failed:", e);

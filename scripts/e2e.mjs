@@ -204,7 +204,9 @@ let tripId, passSecret;
   const sid = settle.data.id;
   check("student can't see admin settlements", (await student.json("/api/admin/settlements")).status === 403);
   const paid = await admin.json("/api/admin/settlements", { body: { settlementId: sid, action: "send_novac" } });
-  check("admin pays the seller through Novac", paid.status === 200 && paid.data.status === "paid");
+  check("admin sends the payout through Novac; it waits as processing", paid.status === 200 && paid.data.status === "processing");
+  const confirmed = await admin.json("/api/admin/settlements", { body: { settlementId: sid, action: "mark_paid", transferRef: paid.data.reference } });
+  check("admin marks the confirmed payout paid", confirmed.status === 200);
   check("paying twice is refused", (await admin.json("/api/admin/settlements", { body: { settlementId: sid, action: "mark_paid", transferRef: "x" } })).status === 409);
 
   const rep = await student.json("/api/report", { body: { transactionId: txId, reason: "I typed the wrong amount" } });

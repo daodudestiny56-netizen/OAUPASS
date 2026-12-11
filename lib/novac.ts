@@ -148,12 +148,17 @@ export async function createVirtualAccount(
     return { accountNumber: `99${digits}`, bankName: "Novac Demo Bank", accountName: `${i.firstName} ${i.lastName}`.toUpperCase(), reference };
   }
   void db;
+  const bankCode = env.novacVaBankCode;
+  if (!bankCode) {
+    throw new AppError(500, "NOVAC_CONFIG", "NOVAC_VA_BANK_CODE is not set.");
+  }
   const body = await call("/virtual-account", [env.novacSecretKey!, env.novacPublicKey!], {
     method: "POST",
     body: JSON.stringify({
       reference,
       accountType: "reserved",
       accountName: `${i.firstName} ${i.lastName}`.trim(),
+      bankCode,
       firstName: i.firstName,
       lastName: i.lastName,
       customerEmail: i.email,

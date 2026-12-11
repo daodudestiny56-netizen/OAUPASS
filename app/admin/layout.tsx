@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminNav } from "@/components/AdminNav";
 import { Logo } from "@/components/Logo";
+import { SignOutButton } from "@/components/SignOutButton";
 import { getUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -22,7 +23,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-30 border-b border-ink/10 bg-cream/95 backdrop-blur no-print">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
           <Link href="/admin" aria-label="Admin home"><Logo /></Link>
-          <Link href="/home" className="text-sm font-bold text-ife-700">Student app</Link>
+          <div className="flex items-center gap-4">
+            <Link href="/home" className="text-sm font-bold text-ife-700">Student app</Link>
+            <SignOutButton className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-3 py-1.5 text-sm font-bold text-clay hover:bg-clay-soft disabled:opacity-60" />
+          </div>
         </div>
         <AdminNav pending={{ payees: p.m, settlements: p.s, reports: p.r }} />
       </header>

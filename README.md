@@ -236,7 +236,8 @@ Copy `.env.example`. Secrets have dev fallbacks only outside production.
 |---|---|---|
 | `DEMO_MODE` | demo | `true` enables demo logins, seeded data and the mock Novac gateway |
 | `APP_URL` | prod | Public URL (QR codes and redirects use it). Print stickers *after* setting it |
-| `DATABASE_URL` | prod | Postgres connection string (Supabase pooled URL works). Migrations auto-run |
+| `DATABASE_URL` | prod | Pooled Postgres connection string for app queries. Migrations auto-run |
+| `DATABASE_URL_UNPOOLED` | optional | Direct Postgres URL for migrations when provided (Neon supplies this) |
 | `DATABASE_SSL_CA` | optional | CA certificate to verify the database TLS connection |
 | `SESSION_SECRET` | prod | Signs session cookies (32+ chars) |
 | `STICKER_SECRET` | prod | Signs sticker QR codes. **Changing it invalidates printed stickers** |
@@ -317,7 +318,7 @@ tests/, scripts/      vitest suites and the HTTP end-to-end script
 
 ## Deployment
 
-1. Create a Postgres database (Supabase is fine) and copy its pooled connection string into `DATABASE_URL`.
+1. Create a Postgres database and set its pooled connection string as `DATABASE_URL`. Neon also provides `DATABASE_URL_UNPOOLED`, which the app uses for migrations.
 2. Deploy to Vercel. Set every **prod** variable from [Configuration](#configuration), with `DEMO_MODE=false` and `REQUIRE_LIVE_DOMAIN=true` for live payments.
 3. Add `<APP_URL>/api/webhooks/novac` as the webhook URL in the Novac dashboard (test and live).
 4. Sign in with an address listed in `ADMIN_EMAILS`, then use **Admin → People** to add checkers and **Admin → Buses & shops** to create buses and approve shops.

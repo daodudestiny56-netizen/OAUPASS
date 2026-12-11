@@ -81,6 +81,27 @@ console.log("\nAuth & access control");
   check("no X-Powered-By header", !h.get("x-powered-by"));
 }
 
+console.log("\nInstallable app (PWA)");
+{
+  const mf = await anon.json("/manifest.webmanifest");
+  check("manifest is served", mf.status === 200 && mf.data?.name === "OAU Pass");
+  check("manifest: standalone and opens at the dashboard", mf.data?.display === "standalone" && mf.data?.start_url === "/home");
+  check("manifest has 192, 512 and maskable icons", ["192x192", "512x512"].every((s) => mf.data?.icons?.some((i) => i.sizes === s)) && mf.data?.icons?.some((i) => i.purpose === "maskable"));
+  for (const p of ["/pwa-icon/192", "/pwa-icon/512", "/pwa-icon/512?maskable=1", "/apple-icon"]) {
+    const r = await anon.req(p);
+    check(`icon ${p} is a PNG`, r.status === 200 && /image\/png/.test(r.headers.get("content-type") ?? ""));
+  }
+  check("unknown icon size is a 404", (await anon.req("/pwa-icon/999")).status === 404);
+  const sw = await anon.req("/sw.js");
+  const swText = await sw.text();
+  check("service worker is served, never cached by the browser", sw.status === 200 && /no-cache|no-store/.test(sw.headers.get("cache-control") ?? "") && sw.headers.get("service-worker-allowed") === "/");
+  check("service worker never touches API calls or caches pages", swText.includes('"/api/"') && !/cache\.put\(req.*navigate/.test(swText));
+  check("offline page exists", (await anon.req("/offline.html")).status === 200);
+  const lp = await student.req("/");
+  check("signed-in people never see the landing page (redirected to the dashboard)", lp.status === 307 && (lp.headers.get("location") ?? "").endsWith("/home"), lp.headers.get("location") ?? "");
+  check("signed-out visitors get the landing page", (await anon.req("/")).status === 200);
+}
+
 console.log("\nTop-up through (mock) Novac checkout");
 let balance;
 {

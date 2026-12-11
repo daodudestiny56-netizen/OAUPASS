@@ -87,8 +87,8 @@ export function PayFlow({
   }
 
   return (
-    <div className="space-y-4 animate-rise">
-      <Card className="flex items-center gap-4">
+    <div className="space-y-3 animate-rise">
+      <Card className="flex items-center gap-4 p-3!">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ife-700 text-white">
           <CategoryIcon category={isBus ? "transport" : payee.category} className="size-7" />
         </span>
@@ -96,8 +96,8 @@ export function PayFlow({
           <p className="text-xs font-bold uppercase tracking-widest text-ink/50">
             {isBus ? "Shuttle" : (CATEGORY_LABEL[payee.category ?? "other"] ?? "Shop")} · {payee.code}
           </p>
-          <h1 className="truncate font-display text-2xl font-extrabold leading-tight">{payee.name}</h1>
-          <p className="truncate text-sm text-ink/65">{isBus ? payee.routeName : payee.location}</p>
+          <h1 className="break-words font-display text-2xl font-extrabold leading-tight">{payee.name}</h1>
+          <p className="text-sm text-ink/65">{isBus ? payee.routeName : payee.location}</p>
           <div className="mt-1.5 flex gap-1.5">
             <Badge tone="green"><IconShield className="size-3.5" /> Verified</Badge>
             {payee.isDemo && <Badge tone="gold">Demo</Badge>}
@@ -107,18 +107,18 @@ export function PayFlow({
 
       {step === "amount" && (
         <>
-          <div className="rounded-3xl border border-ink/10 bg-paper p-5 text-center shadow-card">
+          <div className="rounded-3xl border border-ink/10 bg-paper p-3 text-center shadow-card">
             <p className="text-sm font-semibold text-ink/60">How much are you paying?</p>
-            <p className={cx("tnum mt-1 font-display text-6xl font-extrabold", !digits && "text-ink/25")}>
+            <p className={cx("tnum mt-1 font-display text-4xl font-extrabold", !digits && "text-ink/25")}>
               {formatNaira((digits ? Number(digits) : 0) * 100)}
             </p>
             <p className="mt-1 text-sm text-ink/60">Balance <Money kobo={balanceKobo} className="text-ink" /></p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
               {CHIPS.map((c) => (
                 <button
                   key={c}
                   onClick={() => { setDigits(String(c / 100)); keyRef.current = newIdempotencyKey(); }}
-                  className="rounded-full border border-ink/25 bg-cream px-3.5 py-1.5 text-sm font-bold hover:bg-ife-100"
+                  className="rounded-full border border-ink/25 bg-cream px-1 py-1.5 text-sm font-bold hover:bg-ife-100"
                 >
                   {formatNaira(c)}
                 </button>
@@ -126,13 +126,13 @@ export function PayFlow({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Amount keypad">
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Amount keypad">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "del"].map((k) => (
               <button
                 key={k}
                 onClick={() => press(k)}
                 aria-label={k === "del" ? "Delete" : k}
-                className="h-14 rounded-2xl border border-ink/15 bg-paper font-display text-2xl font-bold shadow-card active:bg-ife-100"
+                className="h-11 rounded-2xl border border-ink/15 bg-paper font-display text-2xl font-bold shadow-card active:bg-ife-100"
               >
                 {k === "del" ? (
                   <svg viewBox="0 0 24 24" className="mx-auto size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -143,7 +143,6 @@ export function PayFlow({
             ))}
           </div>
 
-          <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="Add a note (optional), e.g. jollof + chicken" aria-label="Note" />
           <button
             disabled={!digits || amountKobo <= 0}
             onClick={() => setStep("confirm")}
@@ -151,6 +150,8 @@ export function PayFlow({
           >
             Continue
           </button>
+
+          <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="Add a note (optional), e.g. jollof + chicken" aria-label="Note" />
         </>
       )}
 

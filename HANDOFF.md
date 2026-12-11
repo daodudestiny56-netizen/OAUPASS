@@ -1,6 +1,6 @@
 # OAU Pass: Handoff
 
-**Status as of Dec 10, 2026:** the app is built and works end to end in **demo mode** (no real credentials). What remains is real credentials, a visual QA pass, a security scan, and deployment.
+**Status as of Dec 11, 2026:** the app is built and works end to end in **demo mode** (no real credentials). The main screens have been checked at phone size. What remains is real credentials, verification against real Novac, a test on real phones, a security scan, and deployment.
 
 Repo: https://github.com/daodudestiny56-netizen/OAUPASS.git (branch `main`)
 Product spec: `../ShuttlePass-PRD-and-Architecture.md` (sections 1-6 and 12-21 still apply; see "Where the build differs from the PRD" below).
@@ -18,7 +18,7 @@ Product spec: `../ShuttlePass-PRD-and-Architecture.md` (sections 1-6 and 12-21 s
 ## 1. Run it locally (2 minutes)
 
 ```bash
-cd campuspay            # (folder is still called campuspay; see "Housekeeping")
+cd OAUPASS
 npm install
 # .env.local already exists on the original machine; otherwise: cp .env.example .env.local
 #   and set DEMO_MODE=true plus SESSION_SECRET, STICKER_SECRET, DAILY_SECRET (any 32+ chars)
@@ -33,7 +33,7 @@ Checks (all passing when this note was written):
 npm test                # 49 unit/integration tests (money SQL functions, services)
 npm run typecheck && npm run lint
 npm run build && npx next start -p 3100     # then, in another terminal:
-BASE_URL=http://localhost:3100 npm run e2e  # 90 HTTP checks across all 4 roles + security assertions
+BASE_URL=http://localhost:3100 npm run e2e  # 107 HTTP checks across all 4 roles + security assertions
 ```
 Use a clean DB for the e2e run: start the server with `PGLITE_DIR=.data/e2e`.
 
@@ -68,14 +68,15 @@ The Novac client was written from the OpenAPI spec and PRD, never run against re
 6. **Virtual account** (`createVirtualAccount`): response field names and any required body fields (the spec lists `bankCode`, `amount`).
 7. **Payouts** (`/transfers`): bank codes in `lib/banks.ts` are NIBSS codes; compare with Novac's `GET /api/v1/banks/NG`. Live payouts may need **IP whitelisting**, which Vercel cannot provide. Fallback already built: admin pays from the bank and uses "Mark paid".
 8. Fees: who pays Novac's fee, and is a flat minimum making small top-ups uneconomic? (Chips start at ₦500.)
+9. **Test keys:** set `REQUIRE_LIVE_DOMAIN=false` while testing with Novac test keys, or successful test top-ups stay `pending`. Set it back to `true` with live keys.
 
 ### C. Not done yet, requested by the owner
-- **C1. Security scan of the whole codebase** (explicitly requested; not yet performed as a dedicated pass). Suggested scope:
+- **C1. Security scan of the whole codebase** (explicitly requested; not yet performed as a dedicated pass). Done so far: demo logins are now off whenever Novac keys are set, and a basic pattern search of the git history found no keys. Suggested scope:
   - `npm audit`: 2 advisories (1 moderate, 1 high) in **Next's bundled PostCSS** (source-map path traversal, build-time). The suggested fix is a major upgrade to Next 16; evaluate or accept.
   - Secret scan of git history (`gitleaks`/`trufflehog`); confirm `.env.local` never committed (it is git-ignored).
   - Re-review: `lib/api.ts` (origin check, error leakage), `lib/session.ts`, Google callback, webhook handler (IP spoofing via `x-forwarded-for` when not behind Vercel), every SQL call uses parameters (they do), CSV export, `dangerouslySetInnerHTML` (only server-generated QR SVG), rate limits, `typed payee code` bypass (below).
   - Decide on a stricter CSP with nonces (currently `'unsafe-inline'` for scripts because Next needs it).
-- **C2. Visual QA in a real browser.** The UI has been verified by HTTP/HTML tests only; **no human or screenshot has looked at it yet.** A headless-Chromium install was started but did not finish. Check on a real phone (cheap Android too): fonts load, ₦ renders in Bricolage, layouts at 360px wide, Live Pass colours/contrast, slide-to-pay, camera scanning of a printed sticker, vendor chime (needs a tap to enable sound), wake lock, print layout of stickers.
+- **C2. Visual QA.** Done: the main screens were checked in a headless browser at 360px wide (admin also on a laptop width), and cut-off shop names and the hidden keypad button were fixed. Still to check on real phones (include a cheap Android): camera scanning of a printed sticker, vendor chime (needs a tap to enable sound), wake lock, print layout of stickers, Google sign-in, and checker verdict screens. On screens shorter than about 740px the shop keypad's Continue button still needs a scroll.
 
 ### D. Product gaps and known limitations
 1. **Typed payee codes skip the sticker signature** (the low-data fallback `M-0001`). The confirm screen still shows the shop name, but sticker revocation does not block typed codes. Decide: keep, or require the signed sticker.
@@ -85,12 +86,11 @@ The Novac client was written from the OpenAPI spec and PRD, never run against re
 5. **Reversal rule**: refused if the seller already withdrew the money (`PAYEE_INSUFFICIENT`); resolve manually. Decide if you want a "debt" model instead.
 6. Admin has no UI to edit the limits in the `settings` table (max payment, wallet cap, etc.); change in SQL for now.
 7. No email/SMS notifications; no student-to-student transfers; no menus/itemised receipts (PRD stretch items).
-8. Settlement "Pay via Novac" leaves a payout in `processing` if Novac errors; an admin must check Novac and then Mark paid or Reject.
+8. Settlement "Pay via Novac" always leaves the payout in `processing`, because Novac accepting a transfer does not prove the money arrived. An admin must check Novac and then Mark paid, or Reject only if the transfer failed. Payout webhooks are not handled yet.
 9. Single-page demo data is seeded only when `DEMO_MODE=true`. For real judging, an admin should create the demo bus and shop and tick "Show on the judge-mode demo page".
 
 ### E. Housekeeping
 - Rename the folder `campuspay/` to `oaupass/` (Windows blocked it while the folder was open; nothing depends on the name; the npm package is already `oaupass`).
-- Replace the template `README.md` (a short one was added alongside this note).
 - Add CI (GitHub Actions: lint, typecheck, `npm test`).
 - Update the PRD and regenerate the PDF: product renamed to **OAU Pass**; backend is **plain Postgres via `pg` (Supabase works as a host) + PGlite for demo**, not the Supabase client/Realtime/Auth; `board_bus` is now `pay_payee`; Realtime is polling; Google sign-in is custom OAuth.
 - Submission deliverables from the PRD (Appendix B): real live payments (3+ top-ups, 3+ real vendor payments), `docs/test-report.md`, demo video (3 min max), judge instructions, submission form, secret-scan clean.

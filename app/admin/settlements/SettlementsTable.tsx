@@ -31,7 +31,7 @@ export function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
     <div className="space-y-4">
       <div>
         <h1 className="text-3xl font-extrabold">Seller payouts</h1>
-        <p className="text-ink/65">Send each payout through Novac, or pay it from your bank and record the reference.</p>
+        <p className="text-ink/65">Send each payout through Novac, or pay it from your bank. Tap Mark paid only after you have confirmed the money arrived.</p>
       </div>
       {error && <Alert>{error}</Alert>}
       <div className="overflow-x-auto rounded-3xl border border-ink/10 bg-paper shadow-card">
@@ -53,8 +53,8 @@ export function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
                     {open && (
                       <div className="flex flex-wrap justify-end gap-1.5">
                         {s.status === "requested" && <Button size="sm" loading={busy === s.id + "send_novac"} onClick={() => confirm(`Send ${(s.amountKobo / 100).toLocaleString("en-NG")} NGN to ${s.bank.account_name} via Novac?`) && act(s.id, "send_novac")}>Pay via Novac</Button>}
-                        <Button size="sm" variant="outline" loading={busy === s.id + "mark_paid"} onClick={() => { const ref = prompt("Bank transfer reference (from your bank or the Novac dashboard)"); if (ref) act(s.id, "mark_paid", { transferRef: ref }); }}>Mark paid</Button>
-                        <Button size="sm" variant="ghost" loading={busy === s.id + "reject"} onClick={() => { const r = prompt("Reason for rejecting (the money returns to the seller's balance)"); if (r !== null) act(s.id, "reject", { reason: r }); }}>Reject</Button>
+                        <Button size="sm" variant="outline" loading={busy === s.id + "mark_paid"} onClick={() => { const ref = prompt("Confirm the transfer succeeded, then enter its reference (from your bank or the Novac dashboard)", s.transferRef ?? ""); if (ref) act(s.id, "mark_paid", { transferRef: ref }); }}>Mark paid</Button>
+                        <Button size="sm" variant="ghost" loading={busy === s.id + "reject"} onClick={() => { const r = prompt(s.status === "processing" ? "Check Novac first: reject only if this transfer FAILED, or the seller is paid twice. Reason:" : "Reason for rejecting (the money returns to the seller's balance)"); if (r !== null) act(s.id, "reject", { reason: r }); }}>Reject</Button>
                       </div>
                     )}
                   </td>

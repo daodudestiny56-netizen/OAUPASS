@@ -209,7 +209,8 @@ describe("merchant payments, charges, feed and settlement", () => {
     const [shop] = await listOwnedPayees(db, merchant.id);
     const sid = await requestSettlement(db, merchant.id, { payeeId: shop.id, amountKobo: 100000 });
     const res = await sendSettlement(db, admin, sid);
-    expect(res.status).toBe("paid");
+    expect(res.status).toBe("processing"); // Novac accepting a transfer is not proof of payment
+    await markSettlementPaid(db, admin, sid, res.reference);
     await expect(markSettlementPaid(db, admin, sid)).rejects.toThrow(/SETTLEMENT_STATE/);
     const stats = await getStats(db);
     expect(stats.books.ok).toBe(true);

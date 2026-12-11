@@ -52,7 +52,7 @@ Use a clean DB for the e2e run: start the server with `PGLITE_DIR=.data/e2e`.
 |---|---|---|---|
 | A1 | **Postgres database** (Supabase or any Postgres) | `DATABASE_URL` | Migrations run automatically on first request. Use the pooled connection string on Vercel. Optional `DATABASE_SSL_CA` to verify TLS. |
 | A2 | **Google OAuth client** | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Authorised redirect URI: `<APP_URL>/api/auth/google/callback` |
-| A3 | **Novac keys** (test first, then live) | `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Keys decide test vs live. Live needs KYC approval (the big schedule risk). |
+| A3 | **Novac keys** (test first, then live) | `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Test checkout verified locally: entering ₦100 showed ₦100 in Novac and credited the wallet after setting local `REQUIRE_LIVE_DOMAIN=false`; test virtual-account creation also works. Keep `REQUIRE_LIVE_DOMAIN=true` in production. Live keys still need KYC approval (the big schedule risk). |
 | A4 | **Production secrets** | `SESSION_SECRET`, `STICKER_SECRET`, `DAILY_SECRET` | Random 32+ bytes each. The app refuses to start in production without them. **Changing `STICKER_SECRET` invalidates all printed stickers.** |
 | A5 | **First admin** | `ADMIN_EMAILS=you@gmail.com` | That email becomes admin on first Google sign-in; then add checkers at `/admin/people`. |
 | A6 | **Deploy** (Vercel) | env: `APP_URL=https://<domain>`, `DEMO_MODE=false`, `REQUIRE_LIVE_DOMAIN=true` | Set `APP_URL` before printing stickers (the QR encodes it). Do **not** run PGlite on Vercel (not persistent): production needs `DATABASE_URL`. |

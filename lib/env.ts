@@ -70,6 +70,9 @@ export const env = {
   get novacSecretKey() {
     return optional("NOVAC_SECRET_KEY");
   },
+  get novacVaBankCode() {
+    return optional("NOVAC_VA_BANK_CODE");
+  },
   get novacWebhookIps(): string[] {
     return (optional("NOVAC_WEBHOOK_IP") ?? "18.233.137.110").split(",").map((s) => s.trim());
   },

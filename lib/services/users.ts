@@ -2,7 +2,7 @@ import type { Db } from "../db";
 import type { Queryable } from "../db";
 import { env } from "../env";
 import type { User } from "../auth";
-import { createVirtualAccount } from "../novac";
+import { createVirtualAccount, NovacError } from "../novac";
 
 const COLS = "id, email, full_name, phone, matric_no, role, onboarded, is_demo";
 
@@ -74,7 +74,14 @@ export async function ensureVirtualAccount(db: Db, user: User): Promise<VirtualA
     );
     return r.rows[0] ?? null;
   } catch (e) {
-    console.error("[virtual-account] creation failed:", e);
+    if (e instanceof NovacError) {
+      console.error(
+        "[virtual-account] creation failed:",
+        JSON.stringify({ status: e.httpStatus, body: e.body }, null, 2),
+      );
+    } else {
+      console.error("[virtual-account] creation failed:", e);
+    }
     return null;
   }
 }

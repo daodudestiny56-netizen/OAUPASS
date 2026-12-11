@@ -5,8 +5,8 @@ const isProd = () => process.env.NODE_ENV === "production";
 
 function secret(name: string, devFallback: string): string {
   const v = process.env[name];
-  if (v && v.length >= 16) return v;
-  if (isProd()) throw new Error(`${name} must be set (at least 16 characters) in production`);
+  if (v && v.length >= 32) return v;
+  if (isProd()) throw new Error(`${name} must be set (at least 32 characters) in production`);
   return devFallback;
 }
 

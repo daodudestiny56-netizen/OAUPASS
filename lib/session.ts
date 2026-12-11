@@ -36,5 +36,15 @@ export async function readSessionUserId(): Promise<string | null> {
 }
 
 export async function clearSession(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE());
+  // A `__Host-` cookie can only be overwritten by a Set-Cookie that is also Secure with Path=/, so expire it
+  // with the same attributes it was created with. cookies().delete() omits Secure and browsers ignore it,
+  // which left people signed in after "Sign out" on HTTPS.
+  (await cookies()).set(SESSION_COOKIE(), "", {
+    httpOnly: true,
+    secure: secure(),
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+    expires: new Date(0),
+  });
 }

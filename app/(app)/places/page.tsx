@@ -52,9 +52,9 @@ export default async function PlacesPage({ searchParams }: { searchParams: Promi
                   <CategoryIcon category={p.kind === "transport" ? "transport" : p.category} className="size-6" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-lg font-bold">{p.name}</span>
-                  <span className="flex items-center gap-1 truncate text-sm text-ink/65">
-                    <IconPin className="size-3.5 shrink-0" />
+                  <span className="block break-words font-display text-lg font-bold leading-tight">{p.name}</span>
+                  <span className="mt-0.5 flex items-start gap-1 text-sm text-ink/65">
+                    <IconPin className="mt-0.5 size-3.5 shrink-0" />
                     {p.kind === "transport" ? p.route_name : p.location}
                   </span>
                 </span>

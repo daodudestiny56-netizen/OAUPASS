@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api } from "@/lib/client";
-import { IconMenu, IconSignOut, IconX } from "./icons";
+import { IconMenu, IconX } from "./icons";
+import { SignOutButton } from "./SignOutButton";
 
 export function UserMenu({ name, role, hasShop }: { name: string; role: string; hasShop: boolean }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -22,12 +20,6 @@ export function UserMenu({ name, role, hasShop }: { name: string; role: string; 
       document.removeEventListener("mousedown", onClick);
     };
   }, [open]);
-
-  async function signOut() {
-    await api("/api/auth/logout", { method: "POST", body: {} }).catch(() => {});
-    router.replace("/");
-    router.refresh();
-  }
 
   const link = "flex items-center gap-2 rounded-xl px-3 py-2.5 font-semibold hover:bg-ife-50";
   return (
@@ -54,9 +46,7 @@ export function UserMenu({ name, role, hasShop }: { name: string; role: string; 
           )}
           <Link href="/demo" onClick={() => setOpen(false)} className={link}>Demo &amp; judge mode</Link>
           <Link href="/review" onClick={() => setOpen(false)} className={link}>Leave a review</Link>
-          <button onClick={signOut} className={`${link} w-full text-clay`}>
-            <IconSignOut className="size-5" /> Sign out
-          </button>
+          <SignOutButton className={`${link} w-full text-clay disabled:opacity-60`} />
         </div>
       )}
     </div>

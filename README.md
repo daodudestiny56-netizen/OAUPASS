@@ -6,9 +6,11 @@
 
 Shuttle rides, buka food, print shops and more around OAU Ile-Ife, paid from your phone through [Novac](https://developer.novacpayment.com).
 
-Built for **Builders Jam 2026** · GDG on Campus OAU
+Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
-[Try it](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Handoff notes](./HANDOFF.md)
+**Live app: [oaupass.vercel.app](https://oaupass.vercel.app)**
+
+[Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
 
 </div>
 
@@ -23,20 +25,22 @@ Built for **Builders Jam 2026** · GDG on Campus OAU
 ## Contents
 1. [The problem](#the-problem)
 2. [What OAU Pass does](#what-oau-pass-does)
-3. [Screens](#screens)
-4. [Features](#features)
-5. [How the money works](#how-the-money-works)
-6. [Architecture](#architecture)
-7. [Security](#security)
-8. [Getting started](#getting-started)
-9. [Configuration](#configuration)
-10. [Testing](#testing)
-11. [For reviewers and testers](#for-reviewers-and-testers)
-12. [API overview](#api-overview)
-13. [Project structure](#project-structure)
-14. [Deployment](#deployment)
-15. [Status and roadmap](#status-and-roadmap)
-16. [Credits and licences](#credits-and-licences)
+3. [Install it as an app](#install-it-as-an-app)
+4. [Screens](#screens)
+5. [Features](#features)
+6. [How the money works](#how-the-money-works)
+7. [Architecture](#architecture)
+8. [Security](#security)
+9. [Getting started](#getting-started)
+10. [Configuration](#configuration)
+11. [Testing](#testing)
+12. [For reviewers and testers](#for-reviewers-and-testers)
+13. [API overview](#api-overview)
+14. [Project structure](#project-structure)
+15. [Deployment](#deployment)
+16. [Status and roadmap](#status-and-roadmap)
+17. [Team](#team)
+18. [Credits and licences](#credits-and-licences)
 
 ---
 
@@ -71,6 +75,25 @@ The same cash friction follows students into every cafeteria, stall and print sh
 | **Checker** (TMC inspector) | Smartphone | Scans a pass to confirm it is genuine and unused |
 | **Admin** | Laptop | Live dashboard, approves shops, pays out sellers, handles reports |
 
+## Install it as an app
+
+OAU Pass is a **Progressive Web App**: there is nothing to download from an app store. The journey is deliberately simple:
+
+1. A new visitor opens **[oaupass.vercel.app](https://oaupass.vercel.app)** and lands on the **landing page**. That page is also where the app is installed.
+2. They tap **Install OAU Pass** (Android and desktop Chrome), or on iPhone follow the on-screen steps: Safari, **Share**, **Add to Home Screen**.
+3. They open the installed app and sign in. From then on it opens **straight into their own dashboard**.
+4. **Signed-in people never see the landing page.** Only **signing out** brings you back to it.
+
+<p align="center">
+  <img src="docs/screenshots/01-landing.png" alt="Landing page with the Install button" width="230">
+  <img src="docs/screenshots/02-install-ios.png" alt="Add to Home Screen steps on iPhone" width="230">
+</p>
+
+What makes it installable and safe:
+- A complete web app manifest (standalone display, 192, 512 and maskable icons, an Apple touch icon) plus app shortcuts for **Scan to pay** and **Top up**. Chrome's own installability check reports zero errors.
+- A small service worker that gives a friendly **offline page** and caches only fonts and content-hashed static files. It **never** caches pages, API calls, receipts or passes, so nothing personal is stored on shared phones.
+- Inside the installed app the install prompts disappear, and **Sign out** does a full reload to the landing page and truly ends the session (including the secure `__Host-` cookie on HTTPS).
+
 ## Screens
 
 <p align="center">
@@ -94,6 +117,11 @@ The same cash friction follows students into every cafeteria, stall and print sh
 - **Shop payments:** amount keypad with quick chips, optional note, a confirm screen that always shows the shop name and a **Verified** badge, then **slide to pay**.
 - **Seller charge QRs:** the vendor types the amount; you scan; the amount is locked.
 - Activity history, a **Places** directory by category, a low-balance nudge, and **Report a problem** on any receipt.
+
+### Installable and always signed-out-aware
+- **Install from the landing page** on Android, desktop Chrome and iPhone (see [Install it as an app](#install-it-as-an-app)).
+- Installed app opens at the dashboard with shortcuts for **Scan to pay** and **Top up**; offline shows a clear "you're offline, nothing was charged" page.
+- Landing page for signed-out visitors only; signed-in users go straight to their dashboard; **Sign out** (student menu and admin header) returns to the landing page.
 
 ### Anti-fraud proof screens
 - **Live Pass:** full-screen background in **today's colour**, today's code word, a clock that follows *server* time (phones are often wrong), pulse animation, a **15-minute countdown**, and a small **inspector QR that rotates every 30 seconds**. A screenshot is visibly stale.
@@ -197,6 +225,8 @@ flowchart LR
 | Secrets | Server-only env vars; the app **refuses to start in production without real secrets**; `.env*` is git-ignored |
 | Privacy | Vendors see a payer's first name and initial only; reviewer contact details never leave the admin area |
 | CSV injection | Exports neutralise cells starting with `= + - @` |
+| Stale session after sign-out | The `__Host-` session cookie is expired with the same `Secure` and `Path=/` attributes it was set with, and sign-out reloads the page, so no cached signed-in page survives |
+| Personal data on shared phones | The service worker never caches pages, API responses, receipts or passes |
 
 ## Getting started
 
@@ -252,9 +282,9 @@ Copy `.env.example`. Secrets have dev fallbacks only outside production.
 
 ```bash
 npm run typecheck && npm run lint
-npm test                                   # 49 tests
+npm test                                   # 55 tests
 npm run build && PGLITE_DIR=.data/e2e npx next start -p 3100
-BASE_URL=http://localhost:3100 npm run e2e # 107 HTTP checks (run against a clean database)
+BASE_URL=http://localhost:3100 npm run e2e # 120 HTTP checks (run against a clean database)
 ```
 
 | Suite | What it proves |
@@ -262,7 +292,9 @@ BASE_URL=http://localhost:3100 npm run e2e # 107 HTTP checks (run against a clea
 | `tests/db.test.ts` (23) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
 | `tests/flow.test.ts` (17) | Mock-Novac top-up, webhook replays, late "failed" events, bank-transfer deposits, sticker signing and revocation, boarding, checker verdicts (valid, repeat, screenshot, forged, expired), charges, settlements, activity |
 | `tests/money.test.ts`, `tests/signing.test.ts` (9) | Kobo maths and fee rounding; sticker, daily-code and rotating-code HMACs |
-| `scripts/e2e.mjs` (107) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
+| `tests/env.test.ts`, `tests/novac.test.ts` (4) | Production secret rules (32+ characters, demo mode off once Novac keys exist); Novac client behaviour |
+| `tests/session.test.ts` (2) | Sign-out expires the `__Host-` cookie with `Secure` and `Path=/` |
+| `scripts/e2e.mjs` (120) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the **installable-app files** (manifest, icons, service worker, signed-in redirect), the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
 
 ## For reviewers and testers
 
@@ -311,7 +343,9 @@ app/
   admin/              Admin console
   review/, demo/      Reviewers page and judge mode
   api/                REST endpoints
-components/           UI kit, scanner, pay flow, proof screens, stickers
+components/           UI kit, scanner, pay flow, proof screens, stickers, install button, sign-out
+app/manifest.ts       Web app manifest (installable app); app/pwa-icon, app/icon, app/apple-icon render the icons
+public/sw.js          Service worker (static assets and offline page only); public/offline.html
 public/fonts/         Aspekta and Bricolage Grotesque (SIL OFL)
 tests/, scripts/      vitest suites and the HTTP end-to-end script
 ```
@@ -319,7 +353,7 @@ tests/, scripts/      vitest suites and the HTTP end-to-end script
 ## Deployment
 
 1. Create a Postgres database and set its pooled connection string as `DATABASE_URL`. Neon also provides `DATABASE_URL_UNPOOLED`, which the app uses for migrations.
-2. Deploy to Vercel. Set every **prod** variable from [Configuration](#configuration), with `DEMO_MODE=false` and `REQUIRE_LIVE_DOMAIN=true` for live payments.
+2. Deploy to Vercel. Set every **prod** variable from [Configuration](#configuration), with `APP_URL=https://oaupass.vercel.app`, `DEMO_MODE=false` and `REQUIRE_LIVE_DOMAIN=true` for live payments. Installing the app needs HTTPS, which Vercel provides.
 3. Add `<APP_URL>/api/webhooks/novac` as the webhook URL in the Novac dashboard (test and live).
 4. Sign in with an address listed in `ADMIN_EMAILS`, then use **Admin → People** to add checkers and **Admin → Buses & shops** to create buses and approve shops.
 5. Print stickers from **Admin → Stickers** (choose *Save as PDF* in the print dialog).
@@ -328,11 +362,21 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 ## Status and roadmap
 
-**Working today (demo credentials):** the full product described above, covered by 49 unit and integration tests and 107 end-to-end checks.
+**Working today (demo credentials):** the full product described above, covered by 55 unit and integration tests and 120 end-to-end checks, plus real-browser checks of sign-out and installation.
 
 **Next:** real credentials (Google, Novac, database), verification of the Novac client against the live service (amount unit, webhook field names, payout rules), a real-device QA pass, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
 
 **Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
+
+## Team
+
+**EngineX**
+
+| Name |
+|---|
+| Daodu Destiny Oluwatobiloba |
+| Abiodun Oluwatimilehin |
+| Oyewole Caleb |
 
 ## Credits and licences
 

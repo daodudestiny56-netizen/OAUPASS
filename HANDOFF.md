@@ -81,7 +81,7 @@ The Novac client was written from the OpenAPI spec and PRD, never run against re
 ### D. Product gaps and known limitations
 1. **Typed payee codes skip the sticker signature** (the low-data fallback `M-0001`). The confirm screen still shows the shop name, but sticker revocation does not block typed codes. Decide: keep, or require the signed sticker.
 2. **Live updates use 3-5 s polling**, not websockets (merchant feed, admin dashboard). Fine at hackathon scale.
-3. **PWA**: manifest + icon only. No service worker, so no offline shell and the install prompt may not appear on every browser.
+3. **Installable app (done, needs real-device confirmation)**: manifest, icons, service worker and an Install button on the landing page are built and pass Chrome's installability check. The landing page is for signed-out visitors only; signing out returns to it. Still to confirm on real phones at https://oaupass.vercel.app: the Android install prompt, iPhone Add to Home Screen, and that the installed app opens on the dashboard. The service worker deliberately caches no pages or API data, so there is no offline mode beyond a friendly offline screen.
 4. **Stored-value risk**: holding student balances is likely regulated in Nigeria. Wallet caps are in place (₦50,000). Confirm the structure with Novac before any real launch (PRD section 19, Q9).
 5. **Reversal rule**: refused if the seller already withdrew the money (`PAYEE_INSUFFICIENT`); resolve manually. Decide if you want a "debt" model instead.
 6. Admin has no UI to edit the limits in the `settings` table (max payment, wallet cap, etc.); change in SQL for now.

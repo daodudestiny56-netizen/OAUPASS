@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DemoLogin } from "@/components/DemoLogin";
+import { InstallApp } from "@/components/InstallApp";
 import { IconArrow, IconBus, IconScan, IconShield, IconStore, IconWallet } from "@/components/icons";
 import { Logo } from "@/components/Logo";
 import { PassPreview } from "@/components/PassPreview";
@@ -39,9 +40,6 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
 
           <div className="grid items-center gap-10 py-8 md:grid-cols-2 md:py-14">
             <div className="animate-rise">
-              <p className="mb-3 inline-block rounded-full bg-gold-500 px-3 py-1 text-xs font-bold uppercase tracking-widest text-ife-950">
-                OAU Ile-Ife · powered by Novac
-              </p>
               <h1 className="text-5xl font-extrabold leading-[0.95] sm:text-6xl">
                 Pay for anything on campus.
                 <span className="block text-gold-400">Just scan.</span>
@@ -76,6 +74,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
                     Sign-in is not configured yet. Add Google credentials to turn it on.
                   </p>
                 )}
+                <InstallApp />
               </div>
             </div>
             <div className="hidden md:block">

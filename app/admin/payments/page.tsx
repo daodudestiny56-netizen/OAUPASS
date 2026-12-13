@@ -1,4 +1,5 @@
 import { Badge, Money, timeAgo } from "@/components/ui";
+import { requirePage } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { listPayments } from "@/lib/services/admin";
 
@@ -6,6 +7,7 @@ export const metadata = { title: "Top-ups" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPayments() {
+  await requirePage("/admin/payments", ["admin"]);
   const rows = await listPayments(await getDb(), 200);
   return (
     <div className="space-y-4">

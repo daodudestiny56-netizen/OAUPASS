@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui";
+import { requirePage } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { RoleForm } from "./RoleForm";
 
@@ -6,6 +7,7 @@ export const metadata = { title: "People" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPeople() {
+  await requirePage("/admin/people", ["admin"]);
   const staff = (
     await (await getDb()).query<{ email: string; full_name: string; role: string }>(
       "select email, full_name, role from profiles where role <> 'student' order by role, email",

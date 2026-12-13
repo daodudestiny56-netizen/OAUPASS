@@ -3,11 +3,11 @@ import { z } from "zod";
 import { assertRole, requireUser, type Role, type User } from "./auth";
 import { getDb, type Db } from "./db";
 import { env } from "./env";
+import { clientIpFromHeaders } from "./client-ip";
 import { AppError, mapDbError } from "./errors";
 
 export function clientIp(req: NextRequest): string {
-  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return req.headers.get("x-real-ip")?.trim() || fwd || "unknown";
+  return clientIpFromHeaders(req.headers);
 }
 
 /** Rate limit (fixed window) backed by the database so it holds across serverless instances. */

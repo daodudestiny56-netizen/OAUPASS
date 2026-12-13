@@ -8,9 +8,11 @@ Shuttle rides, buka food, print shops and more around OAU Ile-Ife, paid from you
 
 Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
-**Live app: [oaupass.vercel.app](https://oaupass.vercel.app)** · **Demo video (90s): [watch on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)**
+**Live app (real payments): [oaupass.vercel.app](https://oaupass.vercel.app)** · **Sandbox (no real money): [oaupass-sandbox.vercel.app](https://oaupass-sandbox.vercel.app)**
 
-[Demo video](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP) · [Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
+**Demo video (90s): [watch on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)** · **Tester score: 4.8 / 5 overall, 100% would use it** ([details](#what-real-testers-say))
+
+[Live vs sandbox](#live-and-sandbox) · [Demo video](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP) · [Tester feedback](#what-real-testers-say) · [Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
 
 </div>
 
@@ -25,7 +27,8 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 ## Contents
 1. [The problem](#the-problem)
 2. [What OAU Pass does](#what-oau-pass-does)
-3. [Install it as an app](#install-it-as-an-app)
+3. [Live and sandbox](#live-and-sandbox)
+   - [Install it as an app](#install-it-as-an-app)
 4. [Screens](#screens)
 5. [Features](#features)
 6. [How the money works](#how-the-money-works)
@@ -34,7 +37,7 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 9. [Getting started](#getting-started)
 10. [Configuration](#configuration)
 11. [Testing](#testing)
-12. [For reviewers and testers](#for-reviewers-and-testers)
+12. [For reviewers and testers](#for-reviewers-and-testers) · [What real testers say](#what-real-testers-say)
 13. [API overview](#api-overview)
 14. [Project structure](#project-structure)
 15. [Deployment](#deployment)
@@ -74,6 +77,20 @@ The same cash friction follows students into every cafeteria, stall and print sh
 | **Vendor** | One smartphone (recommended) | Gets a sticker, hears every payment, creates charge QRs, withdraws to their bank |
 | **Checker** (TMC inspector) | Smartphone | Scans a pass to confirm it is genuine and unused |
 | **Admin** | Laptop | Live dashboard, approves shops, pays out sellers, handles reports |
+
+## Live and sandbox
+
+There are two deployments of the same app. Pick the one that matches what you want to do.
+
+| | **Live app** | **Sandbox** |
+|---|---|---|
+| Link | **[oaupass.vercel.app](https://oaupass.vercel.app)** | **[oaupass-sandbox.vercel.app](https://oaupass-sandbox.vercel.app)** |
+| Payments | **Real Novac payments**: real card payments and **real bank transfers** | **Test payments only. No real money moves.** |
+| Use it for | Actual top-ups and spending, and the live demonstration of real Novac payments | Trying every feature, judging, and tester reviews without risk |
+| Sign-in | Google | Google |
+| Installable | Yes | Yes |
+
+Both run the same code. Everything described in this README works on both; only the payment mode differs. If you just want to explore, **use the sandbox**.
 
 ## Install it as an app
 
@@ -304,15 +321,46 @@ A 90-second product film made from live recordings of the real app, with a Niger
 
 We are putting OAU Pass in front of about **10 testers**. If that is you, thank you.
 
-1. Open **`/demo`** (the test page) and sign in with a demo account. No real money moves in demo mode.
-2. Follow the six steps: top up, board the demo bus, pay the demo shop, check the pass, see the books.
-3. Open **`/review`** and tell us how it felt: four star ratings (overall, ease, speed, trust), whether you would use it, what you liked, what to fix. **No account needed.** Contact details are optional and never shown publicly.
+1. Open the **[sandbox](https://oaupass-sandbox.vercel.app)** (no real money moves) and sign in with Google. The test page at **`/demo`** lists the demo bus and shop stickers.
+2. Follow the steps: top up, board the demo bus, pay the demo shop, check the pass, see the books.
+3. Open **[`/review`](https://oaupass-sandbox.vercel.app/review)** and tell us how it felt: four star ratings (overall, ease, speed, trust), whether you would use it, what you liked, what to fix. **No account needed.** Contact details are optional and never shown publicly.
 
 <p align="center">
   <img src="docs/screenshots/03-review.png" alt="Reviewers page" width="260">
 </p>
 
 For the team, **Admin → Reviews** shows average scores, the would-you-use-it split, who tested, and every comment. Reviews can be **published** to the landing page (only when the tester agreed to be quoted) and exported as CSV.
+
+## What real testers say
+
+The reviewers page has been used by real students. These are the results from the admin dashboard at the time of writing (**6 reviews**, collected through the public review form; the number is growing as more people try it):
+
+| Question | Average |
+|---|---|
+| Overall | **4.8 / 5** |
+| Ease of use | **4.8 / 5** |
+| Speed | **4.7 / 5** |
+| Trust (would you trust it with your money?) | **4.3 / 5** |
+
+- **Would they use it on campus?** **Yes: 6 of 6 (100%).** Maybe: 0. No: 0.
+- **Who tested:** all students (5 on Android, 1 on iPhone). One of the six reviews is from a member of our own team, so the independent sample is five.
+
+**In their words** (first names only, and only from testers who agreed to be quoted):
+
+> "There's finally something like this." *Christiana, student*
+
+> "The ease of navigation." *Pelumi, student*
+
+> "Quick and easy." *Kenn, student*
+
+> "The speed and all." *Lakewise, student*
+
+**What they asked for** (we take this seriously):
+- **Make payments faster.** The lowest speed score (3/5) came with "the payment infrastructure should be faster".
+- **Show OAU itself.** One tester wants the site to include OAU-related pictures and short videos, so it feels like it belongs to the campus. This is next on our list.
+- **Raise trust.** Trust is our lowest average (4.3), which is why the next steps focus on verifying payments end to end and on real-phone testing.
+
+Contact details given with reviews are private to the admin dashboard and are never published here.
 
 ## API overview
 
@@ -366,9 +414,9 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 ## Status and roadmap
 
-**Working today (demo credentials):** the full product described above, covered by 55 unit and integration tests and 120 end-to-end checks, plus real-browser checks of sign-out and installation.
+**Working today:** the full product described above, deployed as a **live app with real Novac payments** and a **sandbox** for risk-free trying. It is covered by 55 unit and integration tests and 120 end-to-end checks, plus real-browser checks of sign-out and installation, and has positive results from real student testers (4.8 / 5 overall).
 
-**Next:** real credentials (Google, Novac, database), verification of the Novac client against the live service (amount unit, webhook field names, payout rules), a real-device QA pass, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
+**Next:** faster payment confirmation, OAU imagery and short videos on the site, a real-device QA pass across more phones, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
 
 **Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
 

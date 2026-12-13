@@ -432,9 +432,39 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 **Working today:** the full product described above, deployed as a **live app with real Novac payments** and a **sandbox** for risk-free trying. It is covered by 87 unit and integration tests and 120 end-to-end checks, has had a three-part security review (see **[SECURITY.md](./SECURITY.md)**), plus real-browser checks of sign-out and installation, and has positive results from real student testers (4.8 / 5 overall).
 
-**Next:** faster payment confirmation, OAU imagery and short videos on the site, a real-device QA pass across more phones, and a third-party penetration test before large-scale use. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
+## Roadmap: from prototype to a real campus product
 
-**Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
+The goal is for OAU Pass to be how an OAU student pays for the shuttle and everyday campus spending, starting with the queue problem because it is the most painful and the easiest to measure. Each phase has a gate: we move on only when the previous one has been shown to work. The dates are targets, not promises.
+
+| Phase | Goal | What we do | Gate to move on |
+|---|---|---|---|
+| **0. Prove it** (now) | Show it works with real money | Live app with real Novac payments, sandbox, tester reviews (4.8 / 5), full security review | Done. Ten testers; no money incidents |
+| **1. Harden** (next 4 to 6 weeks) | Make it safe to trust with students' money | Verify Novac live behaviour (amounts, webhook fields, payout rules); real-phone QA across low-end Android and iPhone; third-party penetration test; set `DATABASE_SSL_VERIFY` and `REQUIRE_LIVE_DOMAIN`; monitoring and alerts; faster payment confirmation | Pen-test criticals closed; a week of reconciliation with zero unexplained kobo |
+| **2. Pilot on one route** (about 1 month) | Prove the queue goes away | Agree a pilot with TMC and the drivers on **one or two buses**; print stickers; staff a help desk at the main stops; run beside paper tickets, not instead of them; measure boarding time per student, share of riders using the app, failed payments and support requests | Most pilot riders pay in the app; boarding is measurably faster than the ticket line; no unresolved disputes |
+| **3. Whole shuttle fleet** (semester) | Every bus, every stop | Roll out to all 50 buses; split settlement straight to TMC; dispute and refund desk; offline boarding for dead zones; driver and inspector onboarding; clear rules for fares and who changes them | Paper ticket sales fall substantially; TMC adopts it as the standard |
+| **4. Campus vendors** (parallel from phase 2) | Everyday spending, not just buses | Onboard cafeterias, stalls, print shops and laundry in hostel-by-hostel batches; vendor training and a sticker kit; staff accounts, menus and itemised receipts; weekly payout reports | Active vendors keep selling on it week after week; payouts reconcile |
+| **5. Licensed and sustainable** (before large scale) | Be legal and pay for itself | Confirm the stored-value and regulatory structure with Novac and a licensed partner (holding balances may be regulated); agree a transparent fee model (a small vendor fee instead of student fees, or a TMC service fee); terms, privacy policy and a data-protection review; support and incident process | Written regulatory sign-off; unit economics that cover Novac fees and support |
+| **6. Beyond OAU** | Repeat the model | Student-to-student transfers, hostel and school-fee-style payments, a multi-campus admin, and the same kit for other Nigerian universities with shuttle or cash problems | A second campus running on the same codebase |
+
+### What has to be true for it to work
+
+- **TMC and the university say yes.** The product is only a replacement for tickets if the people who run the buses accept it. Pilot data (boarding time, fewer fake tickets) is our case to them.
+- **It must work for everyone.** Students without a smartphone or data can still pay with cash and paper tickets during the transition, and the low-data typed-code fallback stays.
+- **Money is never lost.** Every naira is in the double-entry ledger and the books-balance check; payouts have holds and reversals, and nothing moves without an audit record.
+- **Vendors trust it.** They are paid on time, the chime is instant, and withdrawals are simple. A vendor who is not paid stops using it.
+
+### Risks we are watching
+
+| Risk | Our response |
+|---|---|
+| Regulation of wallets and held balances | Phase 5 confirmation before scale; keep wallet and daily caps low until then |
+| Novac downtime or delayed webhooks | Verify-on-return fallback already built; add monitoring and a status banner |
+| Poor network on campus | Small app, offline page, low-data typed-code payment, offline boarding in phase 3 |
+| Students and drivers resist change | Run beside paper tickets; help desks; driver needs no device |
+| Support load at launch | Report-a-problem on every receipt, an admin reversal tool, and a staffed pilot first |
+| Fraud and abuse | Signed stickers, live pass, payout holds; see **[SECURITY.md](./SECURITY.md)** |
+
+The detailed engineering checklist, with owners, is in **[HANDOFF.md](./HANDOFF.md)**.
 
 ## Team
 

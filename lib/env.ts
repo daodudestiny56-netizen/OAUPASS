@@ -41,6 +41,10 @@ export const env = {
   get databaseUrlUnpooled() {
     return optional("DATABASE_URL_UNPOOLED");
   },
+  /** Opt in to full TLS certificate verification for the database (recommended when the provider uses a public CA). */
+  get databaseSslVerify() {
+    return process.env.DATABASE_SSL_VERIFY === "true";
+  },
   get databaseCa() {
     return optional("DATABASE_SSL_CA");
   },

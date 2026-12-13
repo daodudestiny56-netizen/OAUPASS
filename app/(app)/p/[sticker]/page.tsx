@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { PayFlow } from "@/components/PayFlow";
 import { ScanProblem } from "@/components/ScanProblem";
 import { requirePage } from "@/lib/auth";
@@ -11,7 +12,12 @@ export const metadata = { title: "Pay" };
 /** Landing page for a scanned sticker (phone camera deep link or the in-app scanner). */
 export default async function StickerPage({ params }: { params: Promise<{ sticker: string }> }) {
   const { sticker: raw } = await params;
-  const sticker = decodeURIComponent(raw);
+  let sticker: string;
+  try {
+    sticker = decodeURIComponent(raw);
+  } catch {
+    notFound(); // a malformed %-escape in the URL is not a payee
+  }
   const user = await requirePage(`/p/${raw}`);
   const db = await getDb();
   try {

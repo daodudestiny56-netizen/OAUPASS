@@ -200,19 +200,24 @@ With no Novac keys set, a built-in **mock gateway** stands in so the whole produ
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Phone / laptop (PWA)"]
-    S[Student app]:::c --- M[Merchant mode]:::c
-    C[Checker]:::c --- A[Admin]:::c
-  end
-  Browser -->|HTTPS, cookies| API
-  subgraph Next["Next.js 15 on Vercel"]
-    API["Route handlers<br/>(zod, rate limits, origin check)"] --> SVC["Services<br/>pay · topup · merchant · admin"]
-    SVC --> NV[lib/novac.ts]
-  end
-  SVC -->|SQL / RPC| DB[("PostgreSQL<br/>pay_payee · credit_payment<br/>reconcile")]
-  NV -->|Bearer key| NOVAC[(Novac API)]
-  NOVAC -->|webhook| API
-  classDef c fill:#d9f2e2,stroke:#0f5030;
+  student["Student app"]
+  merchant["Merchant mode"]
+  checker["Checker"]
+  admin["Admin"]
+  api["Route handlers: zod, rate limits, origin check"]
+  svc["Services: pay, topup, merchant, admin"]
+  novaclib["Novac client"]
+  db[("PostgreSQL: pay_payee, credit_payment, reconcile")]
+  novac[("Novac API")]
+  student --> api
+  merchant --> api
+  checker --> api
+  admin --> api
+  api --> svc
+  svc --> novaclib
+  svc --> db
+  novaclib --> novac
+  novac --> api
 ```
 
 | Layer | Choice |

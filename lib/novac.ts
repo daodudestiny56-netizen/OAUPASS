@@ -26,6 +26,8 @@ export type Verification = {
   currency: string;
   domain: string; // "live" | "test"
   channel: string | null;
+  /** The account a bank transfer was paid into, when Novac reports it. */
+  accountNumber: string | null;
   raw: unknown;
 };
 
@@ -58,6 +60,7 @@ async function call(path: string, keys: string[], init?: RequestInit): Promise<J
   throw last!;
 }
 
+const isHttps = (u: string) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 const obj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
 
@@ -103,7 +106,7 @@ export async function initiate(db: Db, i: InitiateInput): Promise<{ redirectUrl:
   });
   const data = obj(body.data);
   const url = str(data.paymentRedirectUrl) ?? str(data.checkoutUrl) ?? str(data.authorizationUrl);
-  if (!url) throw new AppError(502, "NOVAC_BAD_RESPONSE", "The payment provider returned an unexpected response.");
+  if (!url || !isHttps(url)) throw new AppError(502, "NOVAC_BAD_RESPONSE", "The payment provider returned an unexpected response.");
   return { redirectUrl: url };
 }
 
@@ -121,6 +124,7 @@ export async function verify(db: Db, reference: string): Promise<Verification> {
       currency: "NGN",
       domain: "test",
       channel: m.channel,
+      accountNumber: null,
       raw: { mock: true, reference },
     };
   }
@@ -129,9 +133,10 @@ export async function verify(db: Db, reference: string): Promise<Verification> {
   return {
     status: (str(d.status) as VerifyStatus) ?? "pending",
     amountKobo: fromNovacAmount(Number(d.amount ?? 0)),
-    currency: str(d.currency) ?? "NGN",
-    domain: str(d.domain) ?? "live",
+    currency: str(d.currency) ?? "",
+    domain: str(d.domain) ?? "unknown",
     channel: str(d.channel) ?? null,
+    accountNumber: str(obj(d.transferDetail).accountNumber) ?? null,
     raw: body,
   };
 }

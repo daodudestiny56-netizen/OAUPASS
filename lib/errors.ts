@@ -28,6 +28,7 @@ const DB_ERRORS: Record<string, [number, string]> = {
   PAYEE_INSUFFICIENT: [409, "The seller no longer has enough balance to reverse this."],
   PLATFORM_INSUFFICIENT: [409, "The platform balance can't cover the fee reversal."],
   BANK_REQUIRED: [400, "Add your bank account details before withdrawing."],
+  BANK_CHANGED_RECENTLY: [403, "You changed your bank details recently. For your safety, withdrawals resume 24 hours after a change."],
   SETTLEMENT_TOO_EARLY: [403, "New sellers can withdraw 24 hours after approval."],
   SETTLEMENT_NOT_FOUND: [404, "Settlement not found."],
   SETTLEMENT_STATE: [409, "This settlement can't be changed any more."],

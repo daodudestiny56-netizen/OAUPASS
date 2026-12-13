@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePage } from "@/lib/auth";
 import { PrintButton } from "@/components/PrintButton";
 import { StickerCard } from "@/components/StickerCard";
 import { getDb } from "@/lib/db";
@@ -8,6 +9,7 @@ export const metadata = { title: "Stickers" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminStickers({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+  await requirePage("/admin/stickers", ["admin"]);
   const { kind } = await searchParams;
   const filter = kind === "transport" || kind === "merchant" ? kind : "all";
   const rows = (

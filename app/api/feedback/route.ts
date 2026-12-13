@@ -8,6 +8,7 @@ import { feedbackSchema } from "@/lib/validation";
 export const POST = route({ auth: "none", body: feedbackSchema }, async ({ req, db, body }) => {
   if (body.website) return NextResponse.json({ ok: true }); // bots: pretend success, store nothing
   await limit(db, `feedback:${clientIp(req)}`, 3600, 6);
+  await limit(db, "feedback:all", 3600, 400); // global ceiling: a swarm of IPs cannot flood the table
   const user = await getUser();
   await saveFeedback(db, user?.id ?? null, body);
   return { ok: true };

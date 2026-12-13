@@ -107,7 +107,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <section className="mx-auto max-w-5xl px-5 pb-14">
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { Icon: IconBus, t: "Students", d: "Stop hunting for paper tickets. Stop paying POS charges for cash." },
+            { Icon: IconBus, t: "Students", d: "Skip the ticket queue. One scan instead of another bank transfer, every time." },
             { Icon: IconStore, t: "Vendors", d: "No more \"I no get change\". Hear every payment land, see your sales, withdraw to your bank." },
             { Icon: IconShield, t: "TMC & drivers", d: "Drivers need no device. Inspectors verify passes live. Every trip is counted." },
           ].map(({ Icon, t, d }) => (

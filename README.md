@@ -8,9 +8,11 @@ Shuttle rides, buka food, print shops and more around OAU Ile-Ife, paid from you
 
 Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
-**Live app: [oaupass.vercel.app](https://oaupass.vercel.app)**
+**Live app (real payments): [oaupass.vercel.app](https://oaupass.vercel.app)** · **Sandbox (no real money): [oaupass-sandbox.vercel.app](https://oaupass-sandbox.vercel.app)**
 
-[Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
+**Demo video (90s): [watch on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)** · **Tester score: 4.8 / 5 overall, 100% would use it** ([details](#what-real-testers-say))
+
+[Live vs sandbox](#live-and-sandbox) · [Demo video](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP) · [Tester feedback](#what-real-testers-say) · [Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
 
 </div>
 
@@ -25,7 +27,8 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 ## Contents
 1. [The problem](#the-problem)
 2. [What OAU Pass does](#what-oau-pass-does)
-3. [Install it as an app](#install-it-as-an-app)
+3. [Live and sandbox](#live-and-sandbox)
+   - [Install it as an app](#install-it-as-an-app)
 4. [Screens](#screens)
 5. [Features](#features)
 6. [How the money works](#how-the-money-works)
@@ -34,7 +37,7 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 9. [Getting started](#getting-started)
 10. [Configuration](#configuration)
 11. [Testing](#testing)
-12. [For reviewers and testers](#for-reviewers-and-testers)
+12. [For reviewers and testers](#for-reviewers-and-testers) · [What real testers say](#what-real-testers-say)
 13. [API overview](#api-overview)
 14. [Project structure](#project-structure)
 15. [Deployment](#deployment)
@@ -46,18 +49,22 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
 ## The problem
 
-In 2026 OAU moved students onto 50 donated CNG shuttle buses that use **paper tickets**. Students walk around looking for tickets, daily transport costs rose from about ₦500 to about ₦800, the Students' Union ran a 72-hour lecture boycott, and the Transport Management Commission (TMC) warned about **counterfeit tickets**. Cash withdrawals on campus carry POS charges of 5 to 10%.
+In 2026 OAU moved students onto 50 donated CNG shuttle buses that use **paper tickets**. Fares are now about **₦400**, up from about ₦300, and the transport crisis was serious enough for the Students' Union to run a **72-hour lecture boycott**. The system has three problems that hit students every day:
 
-The same cash friction follows students into every cafeteria, stall and print shop.
+1. **The queue.** Students no longer hunt for ticket sellers; they join a line to buy a ticket. Picture 5,000 students arriving on campus in the morning, each needing a ticket before boarding. Everyone waits, lectures start late, and the line is the first thing the day costs you.
+2. **Too many transfers, too much time.** A student pays for transport, food, printing and small stalls, and each one is a separate bank transfer: open the bank app, sign in, type the account number, check the name, confirm, wait for the receipt. Doing that all day is a tax on time.
+3. **Fake tickets and cash friction.** The Transport Management Commission (TMC) warned about **counterfeit tickets**, and cash withdrawals on campus carry POS charges of 5 to 10%.
+
+OAU Pass answers each one. The ticket is bought in the app before you reach the bus, so there is no queue. One wallet and one scan replace the bank-app routine for every payment. The pass is live and checked by the server, so a fake ticket doesn't work.
 
 | Evidence | Source |
 |---|---|
-| Students "walk around in search of paper tickets"; fares up from ~₦500 to ~₦800 a day | IFE ICONS, 2 Apr 2026 |
+| Fares rose from about ₦300 to about ₦400 | Team figure (corrects the earlier ₦500 to ₦800 draft); source link to be added |
 | 72-hour lecture boycott over the transport crisis | Premium Times, Apr 2026 |
 | TMC warns of counterfeit shuttle tickets | 21 Jun 2026 |
 | POS charges of 5 to 10% on small cash withdrawals | Great Ife SU, Nov 2024 |
 
-*Everyday-spending pain points (small change, vendor record-keeping) are hypotheses we are validating with student and vendor interviews.*
+*The queue and repeated-transfer pain points come from our own experience as students and from tester feedback. The 5,000 figure is an illustration of scale, not a measured count, and we are still validating the everyday-spending pain points with student and vendor interviews.*
 
 ## What OAU Pass does
 
@@ -74,6 +81,20 @@ The same cash friction follows students into every cafeteria, stall and print sh
 | **Vendor** | One smartphone (recommended) | Gets a sticker, hears every payment, creates charge QRs, withdraws to their bank |
 | **Checker** (TMC inspector) | Smartphone | Scans a pass to confirm it is genuine and unused |
 | **Admin** | Laptop | Live dashboard, approves shops, pays out sellers, handles reports |
+
+## Live and sandbox
+
+There are two deployments of the same app. Pick the one that matches what you want to do.
+
+| | **Live app** | **Sandbox** |
+|---|---|---|
+| Link | **[oaupass.vercel.app](https://oaupass.vercel.app)** | **[oaupass-sandbox.vercel.app](https://oaupass-sandbox.vercel.app)** |
+| Payments | **Real Novac payments**: real card payments and **real bank transfers** | **Test payments only. No real money moves.** |
+| Use it for | Actual top-ups and spending, and the live demonstration of real Novac payments | Trying every feature, judging, and tester reviews without risk |
+| Sign-in | Google | Google |
+| Installable | Yes | Yes |
+
+Both run the same code. Everything described in this README works on both; only the payment mode differs. If you just want to explore, **use the sandbox**.
 
 ## Install it as an app
 
@@ -179,19 +200,24 @@ With no Novac keys set, a built-in **mock gateway** stands in so the whole produ
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Phone / laptop (PWA)"]
-    S[Student app]:::c --- M[Merchant mode]:::c
-    C[Checker]:::c --- A[Admin]:::c
-  end
-  Browser -->|HTTPS, cookies| API
-  subgraph Next["Next.js 15 on Vercel"]
-    API["Route handlers<br/>(zod, rate limits, origin check)"] --> SVC["Services<br/>pay · topup · merchant · admin"]
-    SVC --> NV[lib/novac.ts]
-  end
-  SVC -->|SQL / RPC| DB[("PostgreSQL<br/>pay_payee · credit_payment<br/>reconcile")]
-  NV -->|Bearer key| NOVAC[(Novac API)]
-  NOVAC -->|webhook| API
-  classDef c fill:#d9f2e2,stroke:#0f5030;
+  student["Student app"]
+  merchant["Merchant mode"]
+  checker["Checker"]
+  admin["Admin"]
+  api["Route handlers: zod, rate limits, origin check"]
+  svc["Services: pay, topup, merchant, admin"]
+  novaclib["Novac client"]
+  db[("PostgreSQL: pay_payee, credit_payment, reconcile")]
+  novac[("Novac API")]
+  student --> api
+  merchant --> api
+  checker --> api
+  admin --> api
+  api --> svc
+  svc --> novaclib
+  svc --> db
+  novaclib --> novac
+  novac --> api
 ```
 
 | Layer | Choice |
@@ -206,6 +232,8 @@ flowchart LR
 | Live updates | Short polling (3 to 5 s), paused when the tab is hidden |
 
 ## Security
+
+A full three-part security review has been done; findings, fixes and accepted limitations are in **[SECURITY.md](./SECURITY.md)**. Report vulnerabilities privately (see that file).
 
 | Threat | Defence |
 |---|---|
@@ -222,6 +250,8 @@ flowchart LR
 | XSS and clickjacking | React escaping, strict CSP (`frame-ancestors 'none'`, `object-src 'none'`), no user HTML ever rendered |
 | Open redirects | Only same-site relative `next` paths are honoured |
 | Spam | Database-backed rate limits on money, auth, reports and reviews; honeypot on the public review form |
+| Payout abuse | Sales are withdrawable only after a hold (so reversals still work), withdrawals pause after a bank-detail change, and rejecting a payout that may have been sent needs explicit confirmation |
+| Spoofed IP / forged webhook | Client IP taken from the platform header, never a client-supplied one; the webhook checks the source IP before storing anything and takes a deposit's destination account from Novac's own verified record |
 | Secrets | Server-only env vars; the app **refuses to start in production without real secrets**; `.env*` is git-ignored |
 | Privacy | Vendors see a payer's first name and initial only; reviewer contact details never leave the admin area |
 | CSV injection | Exports neutralise cells starting with `= + - @` |
@@ -276,39 +306,77 @@ Copy `.env.example`. Secrets have dev fallbacks only outside production.
 | `ADMIN_EMAILS` | prod | Comma-separated emails that become admin on first sign-in |
 | `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | prod | Novac keys (test or live; the key decides) |
 | `NOVAC_WEBHOOK_IP` | optional | Allowed webhook source IP (default `18.233.137.110`) |
-| `REQUIRE_LIVE_DOMAIN` | prod | `true` rejects Novac test-mode payments |
+| `REQUIRE_LIVE_DOMAIN` | prod | `true` rejects Novac test-mode payments (use `false` only on a sandbox with test keys) |
+| `DATABASE_SSL_VERIFY` | recommended | `true` verifies the database's TLS certificate. Test on your provider before enabling in production |
+| `ALLOW_DEMO_IN_PROD` | never on a live app | Lets demo mode run in production beside a real database. Leave unset |
 
 ## Testing
 
 ```bash
 npm run typecheck && npm run lint
-npm test                                   # 55 tests
+npm test                                   # 87 tests
 npm run build && PGLITE_DIR=.data/e2e npx next start -p 3100
 BASE_URL=http://localhost:3100 npm run e2e # 120 HTTP checks (run against a clean database)
 ```
 
 | Suite | What it proves |
 |---|---|
-| `tests/db.test.ts` (23) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
+| `tests/db.test.ts` (29) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
 | `tests/flow.test.ts` (17) | Mock-Novac top-up, webhook replays, late "failed" events, bank-transfer deposits, sticker signing and revocation, boarding, checker verdicts (valid, repeat, screenshot, forged, expired), charges, settlements, activity |
 | `tests/money.test.ts`, `tests/signing.test.ts` (9) | Kobo maths and fee rounding; sticker, daily-code and rotating-code HMACs |
+| `tests/security.test.ts` (26) | Open-redirect payloads, spoof-resistant client IP, demo mode and secrets can't front a real database, webhook hardening (unexpected IP never touches the database, strict references) |
 | `tests/env.test.ts`, `tests/novac.test.ts` (4) | Production secret rules (32+ characters, demo mode off once Novac keys exist); Novac client behaviour |
 | `tests/session.test.ts` (2) | Sign-out expires the `__Host-` cookie with `Secure` and `Path=/` |
 | `scripts/e2e.mjs` (120) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the **installable-app files** (manifest, icons, service worker, signed-in redirect), the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
+
+## Demo video
+
+A 90-second product film made from live recordings of the real app, with a Nigerian-English voice-over: **[watch it on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)**.
 
 ## For reviewers and testers
 
 We are putting OAU Pass in front of about **10 testers**. If that is you, thank you.
 
-1. Open **`/demo`** (the test page) and sign in with a demo account. No real money moves in demo mode.
-2. Follow the six steps: top up, board the demo bus, pay the demo shop, check the pass, see the books.
-3. Open **`/review`** and tell us how it felt: four star ratings (overall, ease, speed, trust), whether you would use it, what you liked, what to fix. **No account needed.** Contact details are optional and never shown publicly.
+1. Open the **[sandbox](https://oaupass-sandbox.vercel.app)** (no real money moves) and sign in with Google. The test page at **`/demo`** lists the demo bus and shop stickers.
+2. Follow the steps: top up, board the demo bus, pay the demo shop, check the pass, see the books.
+3. Open **[`/review`](https://oaupass-sandbox.vercel.app/review)** and tell us how it felt: four star ratings (overall, ease, speed, trust), whether you would use it, what you liked, what to fix. **No account needed.** Contact details are optional and never shown publicly.
 
 <p align="center">
   <img src="docs/screenshots/03-review.png" alt="Reviewers page" width="260">
 </p>
 
 For the team, **Admin → Reviews** shows average scores, the would-you-use-it split, who tested, and every comment. Reviews can be **published** to the landing page (only when the tester agreed to be quoted) and exported as CSV.
+
+## What real testers say
+
+The reviewers page has been used by real students. These are the results from the admin dashboard at the time of writing (**6 reviews**, collected through the public review form; the number is growing as more people try it):
+
+| Question | Average |
+|---|---|
+| Overall | **4.8 / 5** |
+| Ease of use | **4.8 / 5** |
+| Speed | **4.7 / 5** |
+| Trust (would you trust it with your money?) | **4.3 / 5** |
+
+- **Would they use it on campus?** **Yes: 6 of 6 (100%).** Maybe: 0. No: 0.
+- **Who tested:** all students (5 on Android, 1 on iPhone). One of the six reviews is from a member of our own team, so the independent sample is five.
+
+**In their words** (first names only, and only from testers who agreed to be quoted):
+
+> "There's finally something like this." *Christiana, student*
+
+> "The ease of navigation." *Pelumi, student*
+
+> "Quick and easy." *Kenn, student*
+
+> "The speed and all." *Lakewise, student*
+
+**What they asked for** (we take this seriously):
+- **Make payments faster.** The lowest speed score (3/5) came with "the payment infrastructure should be faster".
+- **Show OAU itself.** One tester wants the site to include OAU-related pictures and short videos, so it feels like it belongs to the campus. This is next on our list.
+- **Raise trust.** Trust is our lowest average (4.3), which is why the next steps focus on verifying payments end to end and on real-phone testing.
+
+Contact details given with reviews are private to the admin dashboard and are never published here.
 
 ## API overview
 
@@ -362,11 +430,41 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 ## Status and roadmap
 
-**Working today (demo credentials):** the full product described above, covered by 55 unit and integration tests and 120 end-to-end checks, plus real-browser checks of sign-out and installation.
+**Working today:** the full product described above, deployed as a **live app with real Novac payments** and a **sandbox** for risk-free trying. It is covered by 87 unit and integration tests and 120 end-to-end checks, has had a three-part security review (see **[SECURITY.md](./SECURITY.md)**), plus real-browser checks of sign-out and installation, and has positive results from real student testers (4.8 / 5 overall).
 
-**Next:** real credentials (Google, Novac, database), verification of the Novac client against the live service (amount unit, webhook field names, payout rules), a real-device QA pass, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
+## Roadmap: from prototype to a real campus product
 
-**Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
+The goal is for OAU Pass to be how an OAU student pays for the shuttle and everyday campus spending, starting with the queue problem because it is the most painful and the easiest to measure. Each phase has a gate: we move on only when the previous one has been shown to work. The dates are targets, not promises.
+
+| Phase | Goal | What we do | Gate to move on |
+|---|---|---|---|
+| **0. Prove it** (now) | Show it works with real money | Live app with real Novac payments, sandbox, tester reviews (4.8 / 5), full security review | Done. Ten testers; no money incidents |
+| **1. Harden** (next 4 to 6 weeks) | Make it safe to trust with students' money | Verify Novac live behaviour (amounts, webhook fields, payout rules); real-phone QA across low-end Android and iPhone; third-party penetration test; set `DATABASE_SSL_VERIFY` and `REQUIRE_LIVE_DOMAIN`; monitoring and alerts; faster payment confirmation | Pen-test criticals closed; a week of reconciliation with zero unexplained kobo |
+| **2. Pilot on one route** (about 1 month) | Prove the queue goes away | Agree a pilot with TMC and the drivers on **one or two buses**; print stickers; staff a help desk at the main stops; run beside paper tickets, not instead of them; measure boarding time per student, share of riders using the app, failed payments and support requests | Most pilot riders pay in the app; boarding is measurably faster than the ticket line; no unresolved disputes |
+| **3. Whole shuttle fleet** (semester) | Every bus, every stop | Roll out to all 50 buses; split settlement straight to TMC; dispute and refund desk; offline boarding for dead zones; driver and inspector onboarding; clear rules for fares and who changes them | Paper ticket sales fall substantially; TMC adopts it as the standard |
+| **4. Campus vendors** (parallel from phase 2) | Everyday spending, not just buses | Onboard cafeterias, stalls, print shops and laundry in hostel-by-hostel batches; vendor training and a sticker kit; staff accounts, menus and itemised receipts; weekly payout reports | Active vendors keep selling on it week after week; payouts reconcile |
+| **5. Licensed and sustainable** (before large scale) | Be legal and pay for itself | Confirm the stored-value and regulatory structure with Novac and a licensed partner (holding balances may be regulated); agree a transparent fee model (a small vendor fee instead of student fees, or a TMC service fee); terms, privacy policy and a data-protection review; support and incident process | Written regulatory sign-off; unit economics that cover Novac fees and support |
+| **6. Beyond OAU** | Repeat the model | Student-to-student transfers, hostel and school-fee-style payments, a multi-campus admin, and the same kit for other Nigerian universities with shuttle or cash problems | A second campus running on the same codebase |
+
+### What has to be true for it to work
+
+- **TMC and the university say yes.** The product is only a replacement for tickets if the people who run the buses accept it. Pilot data (boarding time, fewer fake tickets) is our case to them.
+- **It must work for everyone.** Students without a smartphone or data can still pay with cash and paper tickets during the transition, and the low-data typed-code fallback stays.
+- **Money is never lost.** Every naira is in the double-entry ledger and the books-balance check; payouts have holds and reversals, and nothing moves without an audit record.
+- **Vendors trust it.** They are paid on time, the chime is instant, and withdrawals are simple. A vendor who is not paid stops using it.
+
+### Risks we are watching
+
+| Risk | Our response |
+|---|---|
+| Regulation of wallets and held balances | Phase 5 confirmation before scale; keep wallet and daily caps low until then |
+| Novac downtime or delayed webhooks | Verify-on-return fallback already built; add monitoring and a status banner |
+| Poor network on campus | Small app, offline page, low-data typed-code payment, offline boarding in phase 3 |
+| Students and drivers resist change | Run beside paper tickets; help desks; driver needs no device |
+| Support load at launch | Report-a-problem on every receipt, an admin reversal tool, and a staffed pilot first |
+| Fraud and abuse | Signed stickers, live pass, payout holds; see **[SECURITY.md](./SECURITY.md)** |
+
+The detailed engineering checklist, with owners, is in **[HANDOFF.md](./HANDOFF.md)**.
 
 ## Team
 

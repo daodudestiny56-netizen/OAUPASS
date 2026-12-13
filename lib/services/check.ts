@@ -36,7 +36,12 @@ export async function checkPass(db: Db, checker: User, raw: string): Promise<Che
   }
   if (t.reversed) return { valid: false, reason: "REVERSED", message: "This ride was refunded." };
   if (t.expired) return { valid: false, reason: "EXPIRED", message: "This pass has expired.", at: t.expires_at };
-  const marked = await db.query("update trips set checked_at = now(), checked_by = $2 where transaction_id = $1 and checked_at is null", [
+  // One atomic statement: a pass that was reversed or expired in the gap since the read above can no longer be marked valid.
+  const marked = await db.query(
+    `update trips set checked_at = now(), checked_by = $2
+      where transaction_id = $1 and checked_at is null and expires_at > now()
+        and not exists (select 1 from transactions x where x.reverses = trips.transaction_id)`,
+    [
     tripId, checker.id,
   ]);
   if (!marked.rowCount) {

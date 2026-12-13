@@ -56,8 +56,4 @@ export async function ownedPayeeIds(userId: string): Promise<string[]> {
   return r.rows.map((x) => x.id);
 }
 
-/** Only same-site relative paths are allowed as post-login redirects (open-redirect guard). */
-export function safeNext(next: string | null | undefined, fallback = "/home"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
-  return next;
-}
+export { safeNext } from "./safe-next";

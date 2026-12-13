@@ -28,7 +28,10 @@ export function TopupForm({ balanceKobo, mock, account }: { balanceKobo: number;
     setError(null);
     try {
       const r = await api<{ redirectUrl: string }>("/api/topup/initiate", { body: { amountKobo: amount } });
-      window.location.href = r.redirectUrl;
+      // only ever navigate to a real web address (never javascript:/data: or anything unexpected)
+      const target = new URL(r.redirectUrl, window.location.origin);
+      if (target.protocol !== "https:" && target.protocol !== "http:") throw new Error("Unexpected payment link.");
+      window.location.href = target.href;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the payment.");
       setBusy(null);

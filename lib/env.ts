@@ -7,6 +7,8 @@ function secret(name: string, devFallback: string): string {
   const v = process.env[name];
   if (v && v.length >= 32) return v;
   if (isProd()) throw new Error(`${name} must be set (at least 32 characters) in production`);
+  // The dev fallbacks are public (they are in the repo), so they must never protect a real database.
+  if (optional("DATABASE_URL")) throw new Error(`${name} must be set (at least 32 characters) when DATABASE_URL is configured`);
   return devFallback;
 }
 
@@ -22,7 +24,10 @@ export const env = {
   /** Demo mode is always off once Novac keys are set, so demo admin never sits next to real money. */
   get demoMode() {
     const hasNovacKey = Boolean(optional("NOVAC_PUBLIC_KEY") || optional("NOVAC_SECRET_KEY"));
-    return process.env.DEMO_MODE === "true" && !hasNovacKey;
+    if (process.env.DEMO_MODE !== "true" || hasNovacKey) return false;
+    // Passwordless demo logins (including an admin) must never front a real production database.
+    if (isProd() && optional("DATABASE_URL") && process.env.ALLOW_DEMO_IN_PROD !== "true") return false;
+    return true;
   },
   get appName() {
     return "OAU Pass";
@@ -35,6 +40,10 @@ export const env = {
   },
   get databaseUrlUnpooled() {
     return optional("DATABASE_URL_UNPOOLED");
+  },
+  /** Opt in to full TLS certificate verification for the database (recommended when the provider uses a public CA). */
+  get databaseSslVerify() {
+    return process.env.DATABASE_SSL_VERIFY === "true";
   },
   get databaseCa() {
     return optional("DATABASE_SSL_CA");

@@ -1,9 +1,16 @@
 import type { Db } from "../db";
 import { env } from "../env";
 import { AppError } from "../errors";
+import { BANKS } from "../banks";
 import { shortName } from "./pay";
 
 const DAY_START = "(date_trunc('day', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos')";
+
+function bankNameFor(code: string): string {
+  const b = BANKS.find((x) => x.code === code);
+  if (!b) throw new AppError(400, "VALIDATION", "Choose your bank from the list.");
+  return b.name;
+}
 
 export type OwnedPayee = {
   id: string;
@@ -13,6 +20,8 @@ export type OwnedPayee = {
   location: string | null;
   state: "pending" | "active" | "suspended";
   balanceKobo: number;
+  /** What can be withdrawn now: the balance minus recent sales still inside the hold window. */
+  withdrawableKobo: number;
   heldKobo: number;
   bankName: string | null;
   bankAccount: string | null;
@@ -26,11 +35,11 @@ export type OwnedPayee = {
 export async function listOwnedPayees(db: Db, userId: string): Promise<OwnedPayee[]> {
   const r = await db.query<{
     id: string; code: string; name: string; category: string | null; location: string | null; state: OwnedPayee["state"];
-    balance_kobo: number; held_kobo: number; bank_name: string | null; bank_account: string | null;
+    balance_kobo: number; held_kobo: number; withdrawable_kobo: number; bank_name: string | null; bank_account: string | null;
     bank_account_name: string | null; bank_code: string | null; approved_at: string | null;
     today_kobo: number; today_count: number;
   }>(
-    `select p.id, p.code, p.name, p.category, p.location, p.state, w.balance_kobo, w.held_kobo,
+    `select p.id, p.code, p.name, p.category, p.location, p.state, w.balance_kobo, w.held_kobo, payee_withdrawable(p.id) as withdrawable_kobo,
             p.bank_name, p.bank_account, p.bank_account_name, p.bank_code, p.approved_at,
             coalesce((select sum(case when t.kind = 'reversal' then -(t.amount_kobo - t.fee_kobo) else t.amount_kobo - t.fee_kobo end)
                         from transactions t where t.payee_id = p.id and t.created_at >= ${DAY_START}), 0) as today_kobo,
@@ -41,7 +50,7 @@ export async function listOwnedPayees(db: Db, userId: string): Promise<OwnedPaye
   );
   return r.rows.map((p) => ({
     id: p.id, code: p.code, name: p.name, category: p.category, location: p.location, state: p.state,
-    balanceKobo: p.balance_kobo, heldKobo: p.held_kobo, bankName: p.bank_name, bankAccount: p.bank_account,
+    balanceKobo: p.balance_kobo, withdrawableKobo: p.withdrawable_kobo, heldKobo: p.held_kobo, bankName: p.bank_name, bankAccount: p.bank_account,
     bankAccountName: p.bank_account_name, bankCode: p.bank_code, approvedAt: p.approved_at,
     todayKobo: p.today_kobo, todayCount: p.today_count,
   }));
@@ -165,7 +174,7 @@ export async function applyMerchant(
     ).rows[0].id;
     await q.query(
       "update payees set bank_code=$2, bank_name=$3, bank_account=$4, bank_account_name=$5 where id=$1",
-      [id, i.bankCode, i.bankName, i.bankAccount, i.bankAccountName],
+      [id, i.bankCode, bankNameFor(i.bankCode), i.bankAccount, i.bankAccountName],
     );
     return { id, code };
   });
@@ -177,9 +186,10 @@ export async function updateBank(
   i: { payeeId: string; bankCode: string; bankName: string; bankAccount: string; bankAccountName: string },
 ) {
   await requireOwnedPayee(db, userId, i.payeeId);
+  // withdrawals pause for a while after any change (see request_settlement), so a hijacked session cannot redirect a payout
   await db.query(
-    "update payees set bank_code=$2, bank_name=$3, bank_account=$4, bank_account_name=$5 where id=$1",
-    [i.payeeId, i.bankCode, i.bankName, i.bankAccount, i.bankAccountName],
+    "update payees set bank_code=$2, bank_name=$3, bank_account=$4, bank_account_name=$5, bank_changed_at=now() where id=$1",
+    [i.payeeId, i.bankCode, bankNameFor(i.bankCode), i.bankAccount, i.bankAccountName],
   );
 }
 

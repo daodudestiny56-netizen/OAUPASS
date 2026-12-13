@@ -27,6 +27,7 @@ export async function seedDemo(db: Db): Promise<void> {
   // Demo-friendly limits: sellers can withdraw straight away, in small amounts.
   await db.query("update settings set value = 0 where key = 'settlement_min_age_hours'");
   await db.query("update settings set value = 10000 where key = 'min_settlement_kobo'");
+  await db.query("update settings set value = 0 where key in ('sale_hold_hours', 'bank_change_hold_hours')");
 
   const student = await upsertUser(db, { email: DEMO_EMAILS.student, name: "Ayo Adeyemi", demo: true });
   const merchant = await upsertUser(db, { email: DEMO_EMAILS.merchant, name: "Tolu Adebayo", demo: true });

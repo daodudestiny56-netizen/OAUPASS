@@ -9,9 +9,11 @@ import { handleWebhook } from "@/lib/services/topup";
 export const POST = route({ auth: "none", csrf: false }, async ({ req, db }) => {
   let payload: unknown = {};
   try {
-    payload = await req.json();
+    const text = await req.text();
+    if (text.length > 64 * 1024) return NextResponse.json({ received: true }); // far larger than any real event: drop
+    payload = JSON.parse(text);
   } catch {
-    // keep going: still logged as an empty event
+    // not JSON: treated as an empty event
   }
   try {
     await handleWebhook(db, clientIp(req), payload);

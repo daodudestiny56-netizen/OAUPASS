@@ -96,6 +96,6 @@ export async function publicQuotes(db: Db, limit = 6): Promise<PublicQuote[]> {
 }
 
 export async function publicStats(db: Db): Promise<{ count: number; overall: number }> {
-  const r = await db.query<{ n: number; o: number }>("select count(*) as n, coalesce(avg(rating_overall), 0) as o from feedback");
+  const r = await db.query<{ n: number; o: number }>("select count(*) as n, coalesce(avg(rating_overall), 0) as o from feedback where approved");
   return { count: r.rows[0].n, overall: Math.round(Number(r.rows[0].o) * 10) / 10 };
 }

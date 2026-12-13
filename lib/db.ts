@@ -30,7 +30,7 @@ async function createPg(url: string): Promise<ClosableDb> {
     connectionString: url,
     max: env.isProd ? 5 : 10,
     idleTimeoutMillis: 10_000,
-    ssl: local ? false : ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
+    ssl: local ? false : ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: env.databaseSslVerify },
   });
   const wrap = (c: { query: (t: string, p?: unknown[]) => Promise<{ rows: Row[]; rowCount: number | null }> }): Queryable => ({
     async query<T extends Row>(text: string, params?: unknown[]) {

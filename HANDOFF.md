@@ -1,6 +1,6 @@
 # OAU Pass: Handoff
 
-**Status as of Dec 11, 2026:** the app is built and works end to end in **demo mode** (no real credentials). The main screens have been checked at phone size. What remains is real credentials, verification against real Novac, a test on real phones, a security scan, and deployment.
+**Status as of Dec 11, 2026:** the app is built and works end to end in **demo mode** (no real credentials). The main screens have been checked at phone size. What remains is verification against real Novac, a test on real phones, and a third-party penetration test. The security review is done (see SECURITY.md).
 
 Repo: https://github.com/daodudestiny56-netizen/OAUPASS.git (branch `main`)
 Product spec: `../ShuttlePass-PRD-and-Architecture.md` (sections 1-6 and 12-21 still apply; see "Where the build differs from the PRD" below).
@@ -30,7 +30,7 @@ npm run dev             # http://localhost:3000
 
 Checks (all passing when this note was written):
 ```bash
-npm test                # 49 unit/integration tests (money SQL functions, services)
+npm test                # 87 unit/integration tests (money SQL functions, services)
 npm run typecheck && npm run lint
 npm run build && npx next start -p 3100     # then, in another terminal:
 BASE_URL=http://localhost:3100 npm run e2e  # 107 HTTP checks across all 4 roles + security assertions
@@ -71,11 +71,7 @@ The Novac client was written from the OpenAPI spec and PRD, never run against re
 9. **Test keys:** set `REQUIRE_LIVE_DOMAIN=false` while testing with Novac test keys, or successful test top-ups stay `pending`. Set it back to `true` with live keys.
 
 ### C. Not done yet, requested by the owner
-- **C1. Security scan of the whole codebase** (explicitly requested; not yet performed as a dedicated pass). Done so far: demo logins are now off whenever Novac keys are set, and a basic pattern search of the git history found no keys. Suggested scope:
-  - `npm audit`: 2 advisories (1 moderate, 1 high) in **Next's bundled PostCSS** (source-map path traversal, build-time). The suggested fix is a major upgrade to Next 16; evaluate or accept.
-  - Secret scan of git history (`gitleaks`/`trufflehog`); confirm `.env.local` never committed (it is git-ignored).
-  - Re-review: `lib/api.ts` (origin check, error leakage), `lib/session.ts`, Google callback, webhook handler (IP spoofing via `x-forwarded-for` when not behind Vercel), every SQL call uses parameters (they do), CSV export, `dangerouslySetInnerHTML` (only server-generated QR SVG), rate limits, `typed payee code` bypass (below).
-  - Decide on a stricter CSP with nonces (currently `'unsafe-inline'` for scripts because Next needs it).
+- **C1. Security scan: DONE** (Dec 13). Three independent reviews plus tooling; 13 findings fixed with regression tests; accepted limitations are listed in **[SECURITY.md](./SECURITY.md)**. Behaviour changes to know about: vendors can withdraw sales only after `sale_hold_hours` (default **24**) and after `bank_change_hold_hours` (default **24**) following a bank change; both live in the `settings` table (set to 0 on demos). New env vars: `DATABASE_SSL_VERIFY=true` (recommended), `ALLOW_DEMO_IN_PROD` (leave unset). The remaining npm-audit advisories are PostCSS inside Next (build-time only; needs a major Next upgrade).
 - **C2. Visual QA.** Done: the main screens were checked in a headless browser at 360px wide (admin also on a laptop width), and cut-off shop names and the hidden keypad button were fixed. Still to check on real phones (include a cheap Android): camera scanning of a printed sticker, vendor chime (needs a tap to enable sound), wake lock, print layout of stickers, Google sign-in, and checker verdict screens. On screens shorter than about 740px the shop keypad's Continue button still needs a scroll.
 
 ### D. Product gaps and known limitations

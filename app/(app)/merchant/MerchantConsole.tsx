@@ -33,7 +33,8 @@ export function MerchantConsole({ initial }: { initial: Overview }) {
 
   const total = data.payees.reduce((s, p) => s + p.todayKobo, 0);
   const count = data.payees.reduce((s, p) => s + p.todayCount, 0);
-  const balance = data.payees.reduce((s, p) => s + p.balanceKobo, 0);
+  const balance = data.payees.reduce((s, p) => s + p.withdrawableKobo, 0);
+  const clearing = data.payees.reduce((s, p) => s + (p.balanceKobo - p.withdrawableKobo), 0);
   const held = data.payees.reduce((s, p) => s + p.heldKobo, 0);
   const pending = data.payees.filter((p) => p.state === "pending");
   const suspended = data.payees.filter((p) => p.state === "suspended");
@@ -69,6 +70,7 @@ export function MerchantConsole({ initial }: { initial: Overview }) {
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-ife-200">Available to withdraw</p>
             <Money kobo={balance} className="text-2xl" />
+            {clearing > 0 && <p className="text-xs text-ife-100/80">+ <Money kobo={clearing} className="text-xs" /> clearing</p>}
             {held > 0 && <p className="text-xs text-ife-100/80">+ <Money kobo={held} className="text-xs" /> being paid out</p>}
           </div>
           <Link href="/merchant/settle" className="inline-flex items-center gap-1 text-sm font-bold text-gold-300">

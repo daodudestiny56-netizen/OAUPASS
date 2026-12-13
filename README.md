@@ -49,18 +49,22 @@ Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
 ## The problem
 
-In 2026 OAU moved students onto 50 donated CNG shuttle buses that use **paper tickets**. Students walk around looking for tickets, daily transport costs rose from about ₦500 to about ₦800, the Students' Union ran a 72-hour lecture boycott, and the Transport Management Commission (TMC) warned about **counterfeit tickets**. Cash withdrawals on campus carry POS charges of 5 to 10%.
+In 2026 OAU moved students onto 50 donated CNG shuttle buses that use **paper tickets**. Fares are now about **₦400**, up from about ₦300, and the transport crisis was serious enough for the Students' Union to run a **72-hour lecture boycott**. The system has three problems that hit students every day:
 
-The same cash friction follows students into every cafeteria, stall and print shop.
+1. **The queue.** Students no longer hunt for ticket sellers; they join a line to buy a ticket. Picture 5,000 students arriving on campus in the morning, each needing a ticket before boarding. Everyone waits, lectures start late, and the line is the first thing the day costs you.
+2. **Too many transfers, too much time.** A student pays for transport, food, printing and small stalls, and each one is a separate bank transfer: open the bank app, sign in, type the account number, check the name, confirm, wait for the receipt. Doing that all day is a tax on time.
+3. **Fake tickets and cash friction.** The Transport Management Commission (TMC) warned about **counterfeit tickets**, and cash withdrawals on campus carry POS charges of 5 to 10%.
+
+OAU Pass answers each one. The ticket is bought in the app before you reach the bus, so there is no queue. One wallet and one scan replace the bank-app routine for every payment. The pass is live and checked by the server, so a fake ticket doesn't work.
 
 | Evidence | Source |
 |---|---|
-| Students "walk around in search of paper tickets"; fares up from ~₦500 to ~₦800 a day | IFE ICONS, 2 Apr 2026 |
+| Fares rose from about ₦300 to about ₦400 | Team figure (corrects the earlier ₦500 to ₦800 draft); source link to be added |
 | 72-hour lecture boycott over the transport crisis | Premium Times, Apr 2026 |
 | TMC warns of counterfeit shuttle tickets | 21 Jun 2026 |
 | POS charges of 5 to 10% on small cash withdrawals | Great Ife SU, Nov 2024 |
 
-*Everyday-spending pain points (small change, vendor record-keeping) are hypotheses we are validating with student and vendor interviews.*
+*The queue and repeated-transfer pain points come from our own experience as students and from tester feedback. The 5,000 figure is an illustration of scale, not a measured count, and we are still validating the everyday-spending pain points with student and vendor interviews.*
 
 ## What OAU Pass does
 

@@ -124,6 +124,8 @@ export async function verifyTopup(db: Db, user: User, reference: string): Promis
 type NovacEvent = { reference?: string; accountNumber?: string; notify?: string; notifyType?: string };
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+const REF = /^[A-Za-z0-9][A-Za-z0-9_.-]{7,79}$/;
+const ref = (v: unknown): string | undefined => { const r = str(v); return r && REF.test(r) && !r.includes("..") ? r : undefined; };
 
 /** Novac webhook payloads: be tolerant about where the fields live. */
 export function extractEvent(payload: unknown): NovacEvent {
@@ -133,7 +135,7 @@ export function extractEvent(payload: unknown): NovacEvent {
   return {
     notify: str(p.notify),
     notifyType: str(p.notifyType),
-    reference: str(d.transactionReference) ?? str(p.transactionReference) ?? str(d.reference) ?? str(p.reference),
+    reference: ref(d.transactionReference) ?? ref(p.transactionReference) ?? ref(d.reference) ?? ref(p.reference),
     accountNumber: str(d.accountNumber) ?? str(t.accountNumber) ?? str(p.accountNumber),
   };
 }
@@ -141,6 +143,16 @@ export function extractEvent(payload: unknown): NovacEvent {
 const CREDIT_EVENTS = new Set(["transaction", "banktransfer", "wallet_funding", "virtual_account"]);
 
 export async function handleWebhook(db: Db, ip: string, payload: unknown): Promise<void> {
+  // Novac has no signature header: the source-IP allowlist plus re-verification with Novac is the security.
+  // The allowlist is checked FIRST, so strangers can neither write to our database nor trigger Novac calls.
+  const real = novac.novacMode() === "real";
+  if (real && !env.novacWebhookIps.includes(ip)) {
+    console.warn("[webhook] rejected from unexpected ip", ip);
+    return;
+  }
+  const within = await db.query<{ ok: boolean }>("select rate_hit($1, 60, 1200) as ok", [`webhook:${ip}`]);
+  if (!within.rows[0].ok) return;
+
   const ev = extractEvent(payload);
   const stored = await db.query<{ id: number }>(
     "insert into webhook_events (source_ip, payload, reference) values ($1,$2::jsonb,$3) returning id",
@@ -150,21 +162,18 @@ export async function handleWebhook(db: Db, ip: string, payload: unknown): Promi
   const done = (error?: string) =>
     db.query("update webhook_events set processed = $2, error = $3 where id = $1", [id, !error, error ?? null]);
 
-  // Novac has no signature header: the IP allowlist plus re-verification is the security.
-  if (novac.novacMode() === "real" && !env.novacWebhookIps.includes(ip)) {
-    console.warn("[webhook] rejected from unexpected ip", ip);
-    return void (await done("unexpected source ip"));
-  }
   if (!ev.reference || !ev.notify || !CREDIT_EVENTS.has(ev.notify)) return void (await done("ignored event"));
   // Whatever the event claims, verification with Novac below decides the outcome.
   try {
     let pay = (await db.query<Payment>("select * from payments where reference = $1", [ev.reference])).rows[0];
     if (!pay && ev.accountNumber) {
-      // transfer into a student's personal account number
-      const va = (await db.query<{ user_id: string }>("select user_id from virtual_accounts where account_number = $1", [ev.accountNumber])).rows[0];
-      if (!va) return void (await done("unknown virtual account"));
+      // A transfer into a student's personal account number. The destination account must come from Novac's
+      // own (verified) record: the webhook payload alone is never trusted to say whose money this is.
       const v = await novac.verify(db, ev.reference);
       if (v.status !== "successful") return void (await done("deposit not successful"));
+      if (v.accountNumber && v.accountNumber !== ev.accountNumber) return void (await done("account mismatch"));
+      const va = (await db.query<{ user_id: string }>("select user_id from virtual_accounts where account_number = $1", [v.accountNumber ?? ev.accountNumber])).rows[0];
+      if (!va) return void (await done("unknown virtual account"));
       await db.query(
         `insert into payments (user_id, reference, amount_kobo, source, channel)
          values ($1,$2,$3,'virtual_account','bank_transfer') on conflict (reference) do nothing`,

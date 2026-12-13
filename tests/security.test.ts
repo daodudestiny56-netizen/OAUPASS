@@ -106,3 +106,26 @@ describe("demo mode and secrets can never front a real database", () => {
     expect(env.sessionSecret.length).toBeGreaterThanOrEqual(32);
   });
 });
+
+describe("webhook hardening", () => {
+  it("drops events from an unexpected IP before touching the database", async () => {
+    const { vi } = await import("vitest");
+    const { handleWebhook } = await import("@/lib/services/topup");
+    set("NOVAC_PUBLIC_KEY", "nc_testpk_x");
+    set("NOVAC_SECRET_KEY", "nc_testsk_x");
+    set("NOVAC_WEBHOOK_IP", "18.233.137.110");
+    const query = vi.fn();
+    const db = { query, exec: vi.fn(), tx: vi.fn() };
+    await handleWebhook(db as never, "6.6.6.6", { notify: "transaction", notifyType: "successful", data: { transactionReference: "OPX0123456789ABCDEFGHIJKLMNO" } });
+    expect(query).not.toHaveBeenCalled(); // not stored, not rate-limited, no Novac call
+  });
+
+  it("only accepts sane references (no path tricks)", async () => {
+    const { extractEvent } = await import("@/lib/services/topup");
+    const ok = extractEvent({ notify: "transaction", data: { transactionReference: "OPX01HZZ0123456789ABCDEFGH" } });
+    expect(ok.reference).toBe("OPX01HZZ0123456789ABCDEFGH");
+    for (const bad of ["../verify", "a/../b0000000", "OPX 123", "short", "x".repeat(81), "OPX01/../../balance"]) {
+      expect(extractEvent({ notify: "transaction", data: { transactionReference: bad } }).reference).toBeUndefined();
+    }
+  });
+});

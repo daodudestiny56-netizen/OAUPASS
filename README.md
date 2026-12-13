@@ -8,9 +8,9 @@ Shuttle rides, buka food, print shops and more around OAU Ile-Ife, paid from you
 
 Built for **Builders Jam 2026** · GDG on Campus OAU · Team **EngineX**
 
-**Live app: [oaupass.vercel.app](https://oaupass.vercel.app)**
+**Live app: [oaupass.vercel.app](https://oaupass.vercel.app)** · **Demo video (90s): [watch on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)**
 
-[Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
+[Demo video](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP) · [Install it](#install-it-as-an-app) · [Try it locally](#getting-started) · [Review it](#for-reviewers-and-testers) · [How the money works](#how-the-money-works) · [Team](#team) · [Handoff notes](./HANDOFF.md)
 
 </div>
 
@@ -295,6 +295,10 @@ BASE_URL=http://localhost:3100 npm run e2e # 120 HTTP checks (run against a clea
 | `tests/env.test.ts`, `tests/novac.test.ts` (4) | Production secret rules (32+ characters, demo mode off once Novac keys exist); Novac client behaviour |
 | `tests/session.test.ts` (2) | Sign-out expires the `__Host-` cookie with `Secure` and `Path=/` |
 | `scripts/e2e.mjs` (120) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the **installable-app files** (manifest, icons, service worker, signed-in redirect), the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
+
+## Demo video
+
+A 90-second product film made from live recordings of the real app, with a Nigerian-English voice-over: **[watch it on Google Drive](https://drive.google.com/drive/folders/1l0Mde-zd8tE38VtNK-FieKbcze_ZYXuP)**.
 
 ## For reviewers and testers
 

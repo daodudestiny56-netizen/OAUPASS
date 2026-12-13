@@ -95,6 +95,8 @@ export const adminSettlementSchema = z.object({
   action: z.enum(["mark_paid", "send_novac", "reject"]),
   transferRef: z.string().trim().max(80).optional(),
   reason: z.string().trim().max(200).optional(),
+  /** Required to reject a payout that is already "processing" (it may have been sent). */
+  confirmFailed: z.boolean().optional(),
 });
 
 export const adminReverseSchema = z.object({ transactionId: z.uuid(), reason: cleanText(200) });
@@ -106,7 +108,7 @@ export const adminRoleSchema = z.object({ email: z.email(), role: z.enum(["stude
 const stars = z.number().int().min(1, "Please rate every question.").max(5);
 
 export const feedbackSchema = z.object({
-  name: z.string().trim().max(60).optional(),
+  name: z.string().trim().max(60).regex(/^[^\d@]*$/, "Please use just your first name (no numbers or @).").optional(),
   testerRole: z.enum(["student", "vendor", "driver_tmc", "other"]),
   ratingOverall: stars,
   ratingEase: stars,

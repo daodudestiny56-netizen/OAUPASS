@@ -68,7 +68,8 @@ export function SettleForm({ shops, history, minKobo, minAgeHours }: { shops: Ow
       <Card className="flex items-end justify-between">
         <div>
           <p className="text-sm font-semibold text-ink/60">Available</p>
-          <Money kobo={shop.balanceKobo} className="text-4xl" />
+          <Money kobo={shop.withdrawableKobo} className="text-4xl" />
+          {shop.balanceKobo > shop.withdrawableKobo && <p className="mt-1 text-xs text-ink/60"><Money kobo={shop.balanceKobo - shop.withdrawableKobo} className="text-xs text-ink" /> from recent sales is still clearing</p>}
         </div>
         {shop.heldKobo > 0 && <p className="text-right text-xs text-ink/60">Being paid out<br /><Money kobo={shop.heldKobo} className="text-sm text-ink" /></p>}
       </Card>
@@ -107,7 +108,7 @@ export function SettleForm({ shops, history, minKobo, minAgeHours }: { shops: Ow
                 <Label htmlFor="amt">Amount to withdraw (₦)</Label>
                 <div className="flex gap-2">
                   <Input id="amt" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d,]/g, ""))} placeholder={`Min ${formatNaira(minKobo)}`} />
-                  <Button type="button" variant="outline" onClick={() => setAmount(String(Math.floor(shop.balanceKobo / 100)))}>All</Button>
+                  <Button type="button" variant="outline" onClick={() => setAmount(String(Math.floor(shop.withdrawableKobo / 100)))}>All</Button>
                 </div>
               </div>
               <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!kobo || !!early}>Request withdrawal</Button>

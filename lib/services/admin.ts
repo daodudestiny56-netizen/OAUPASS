@@ -247,7 +247,12 @@ export async function markSettlementPaid(db: Db, admin: User, settlementId: stri
   await db.query("select finish_settlement($1,$2,$3)", [settlementId, ref ?? null, admin.id]);
 }
 
-export async function rejectSettlement(db: Db, admin: User, settlementId: string, reason: string) {
+export async function rejectSettlement(db: Db, admin: User, settlementId: string, reason: string, confirmFailed = false) {
+  const cur = (await db.query<{ status: string }>("select status from settlements where id = $1", [settlementId])).rows[0];
+  // A "processing" payout may already have reached the seller. Releasing the funds then would let them be withdrawn twice.
+  if (cur?.status === "processing" && !confirmFailed) {
+    throw new AppError(409, "TRANSFER_UNCONFIRMED", "This payout may already have been sent. Check the transfer in the Novac dashboard, and only reject it if it FAILED.");
+  }
   await db.query("select release_settlement($1,$2,$3)", [settlementId, admin.id, reason || "Rejected by admin"]);
 }
 

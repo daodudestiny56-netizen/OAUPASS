@@ -8,6 +8,6 @@ export const GET = route({ auth: "admin" }, async ({ db }) => ({ settlements: aw
 export const POST = route({ auth: "admin", body: adminSettlementSchema }, async ({ db, user, body }) => {
   if (body.action === "send_novac") return sendSettlement(db, user, body.settlementId);
   if (body.action === "mark_paid") await markSettlementPaid(db, user, body.settlementId, body.transferRef);
-  else await rejectSettlement(db, user, body.settlementId, body.reason ?? "");
+  else await rejectSettlement(db, user, body.settlementId, body.reason ?? "", body.confirmFailed === true);
   return { ok: true };
 });

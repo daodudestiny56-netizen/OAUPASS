@@ -54,6 +54,8 @@ async function expectBooksBalance() {
 
 beforeAll(async () => {
   db = await createTestDb();
+  // the older tests assume money is withdrawable immediately; the hold rules are tested explicitly below
+  await db.query("update settings set value = 0 where key in ('sale_hold_hours', 'bank_change_hold_hours')");
 }, 120_000);
 
 beforeEach(async () => {
@@ -314,5 +316,85 @@ describe("integrity", () => {
     const hits: boolean[] = [];
     for (let i = 0; i < 5; i++) hits.push((await db.query<{ ok: boolean }>("select rate_hit('k', 60, 3) as ok")).rows[0].ok);
     expect(hits).toEqual([true, true, true, false, false]);
+  });
+});
+
+describe("security hardening (migration 003)", () => {
+  const setSetting = (k: string, v: number) => db.query("update settings set value = $2 where key = $1", [k, v]);
+  async function vendorWithSales(sale = 300000) {
+    const u = await user("ada"); const owner = await user("tolu"); const admin = await user("admin");
+    await topUp(u, 500000);
+    const m = await payee({ code: "M-0001", owner });
+    await db.query("update payees set bank_code='058', bank_name='GTBank', bank_account='0123456789', bank_account_name='Tolu', approved_at = now() - interval '2 days' where id=$1", [m]);
+    const r = await pay(u, "M-0001", sale);
+    return { u, owner, admin, m, r };
+  }
+
+  it("holds fresh sales: not withdrawable inside the window, and a reversal still works", async () => {
+    const { m, admin, r } = await vendorWithSales();
+    await setSetting("sale_hold_hours", 24);
+    try {
+      const w = await db.query<{ w: number }>("select payee_withdrawable($1) as w", [m]);
+      expect(w.rows[0].w).toBe(0);
+      await expectDbError(db.query("select request_settlement($1, 100000)", [m]), "INSUFFICIENT_FUNDS");
+      // the money is still there to claw back, so the admin can reverse a dubious payment
+      await db.query("select reverse_transaction($1,$2,'dubious')", [r.transaction_id, admin]);
+      expect((await db.query<{ w: number }>("select payee_withdrawable($1) as w", [m])).rows[0].w).toBe(0);
+      await expectBooksBalance();
+    } finally {
+      await setSetting("sale_hold_hours", 0);
+    }
+  });
+
+  it("releases funds once the hold is over", async () => {
+    const { m } = await vendorWithSales();
+    expect((await db.query<{ w: number }>("select payee_withdrawable($1) as w", [m])).rows[0].w).toBe(300000);
+    await db.query("select request_settlement($1, 100000)", [m]);
+    expect((await db.query<{ w: number }>("select payee_withdrawable($1) as w", [m])).rows[0].w).toBe(200000);
+  });
+
+  it("pauses withdrawals after a bank change, then allows them again", async () => {
+    const { m } = await vendorWithSales();
+    await setSetting("bank_change_hold_hours", 24);
+    try {
+      await db.query("update payees set bank_changed_at = now() where id = $1", [m]);
+      await expectDbError(db.query("select request_settlement($1, 100000)", [m]), "BANK_CHANGED_RECENTLY");
+      await db.query("update payees set bank_changed_at = now() - interval '2 days' where id = $1", [m]);
+      await db.query("select request_settlement($1, 100000)", [m]);
+    } finally {
+      await setSetting("bank_change_hold_hours", 0);
+    }
+  });
+
+  it("enforces the daily limit under concurrency (checked after the wallet lock)", async () => {
+    const u = await user("ada"); await topUp(u, 100000);
+    await payee({ code: "M-0001" });
+    await setSetting("max_daily_spend_kobo", 15000);
+    try {
+      const res = await Promise.allSettled(Array.from({ length: 6 }, () =>
+        db.tx((q) => q.query("select pay_payee($1,'M-0001',5000,null,null,$2)", [u, crypto.randomUUID()]))));
+      expect(res.filter((r) => r.status === "fulfilled")).toHaveLength(3); // 3 x 5000 = the 15000 cap
+      expect(await balance("user", u)).toBe(100000 - 15000);
+    } finally {
+      await setSetting("max_daily_spend_kobo", 5000000);
+    }
+  });
+
+  it("a replayed key must match the payee; parallel retries of one key charge once", async () => {
+    const u = await user("ada"); await topUp(u, 100000);
+    await payee({ code: "M-0001" }); await payee({ code: "M-0002" });
+    await pay(u, "M-0001", 10000, { idem: "key-aaaaaaaaaaaaaaaaaaaa" });
+    await expectDbError(pay(u, "M-0002", 10000, { idem: "key-aaaaaaaaaaaaaaaaaaaa" }), "IDEMPOTENCY_CONFLICT");
+
+    const key = "key-bbbbbbbbbbbbbbbbbbbb";
+    const both = await Promise.all([1, 2].map(() => db.tx((q) => q.query<{ r: Record<string, unknown> }>("select pay_payee($1,'M-0001',10000,null,null,$2) as r", [u, key]))));
+    expect(both[0].rows[0].r.transaction_id).toBe(both[1].rows[0].r.transaction_id);
+    expect(await balance("user", u)).toBe(100000 - 20000); // 10000 earlier + 10000 once
+  });
+
+  it("makes the audit log append-only", async () => {
+    await db.query("insert into audit_log (action) values ('test')");
+    await expectDbError(db.query("update audit_log set action = 'x'"), "APPEND_ONLY");
+    await expectDbError(db.query("delete from audit_log"), "APPEND_ONLY");
   });
 });

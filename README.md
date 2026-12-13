@@ -224,6 +224,8 @@ flowchart LR
 
 ## Security
 
+A full three-part security review has been done; findings, fixes and accepted limitations are in **[SECURITY.md](./SECURITY.md)**. Report vulnerabilities privately (see that file).
+
 | Threat | Defence |
 |---|---|
 | Fake top-up (tampered redirect) | Credit only after a **server-side Novac verify** of status, amount, currency and live domain |
@@ -239,6 +241,8 @@ flowchart LR
 | XSS and clickjacking | React escaping, strict CSP (`frame-ancestors 'none'`, `object-src 'none'`), no user HTML ever rendered |
 | Open redirects | Only same-site relative `next` paths are honoured |
 | Spam | Database-backed rate limits on money, auth, reports and reviews; honeypot on the public review form |
+| Payout abuse | Sales are withdrawable only after a hold (so reversals still work), withdrawals pause after a bank-detail change, and rejecting a payout that may have been sent needs explicit confirmation |
+| Spoofed IP / forged webhook | Client IP taken from the platform header, never a client-supplied one; the webhook checks the source IP before storing anything and takes a deposit's destination account from Novac's own verified record |
 | Secrets | Server-only env vars; the app **refuses to start in production without real secrets**; `.env*` is git-ignored |
 | Privacy | Vendors see a payer's first name and initial only; reviewer contact details never leave the admin area |
 | CSV injection | Exports neutralise cells starting with `= + - @` |
@@ -293,22 +297,25 @@ Copy `.env.example`. Secrets have dev fallbacks only outside production.
 | `ADMIN_EMAILS` | prod | Comma-separated emails that become admin on first sign-in |
 | `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | prod | Novac keys (test or live; the key decides) |
 | `NOVAC_WEBHOOK_IP` | optional | Allowed webhook source IP (default `18.233.137.110`) |
-| `REQUIRE_LIVE_DOMAIN` | prod | `true` rejects Novac test-mode payments |
+| `REQUIRE_LIVE_DOMAIN` | prod | `true` rejects Novac test-mode payments (use `false` only on a sandbox with test keys) |
+| `DATABASE_SSL_VERIFY` | recommended | `true` verifies the database's TLS certificate. Test on your provider before enabling in production |
+| `ALLOW_DEMO_IN_PROD` | never on a live app | Lets demo mode run in production beside a real database. Leave unset |
 
 ## Testing
 
 ```bash
 npm run typecheck && npm run lint
-npm test                                   # 55 tests
+npm test                                   # 87 tests
 npm run build && PGLITE_DIR=.data/e2e npx next start -p 3100
 BASE_URL=http://localhost:3100 npm run e2e # 120 HTTP checks (run against a clean database)
 ```
 
 | Suite | What it proves |
 |---|---|
-| `tests/db.test.ts` (23) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
+| `tests/db.test.ts` (29) | Idempotent credit; atomic payments; 20 parallel payments with funds for one; opposite-direction payments never deadlock; fee splits; charges are single use; reversals; settlement hold/pay/reject; append-only ledger; books always balance |
 | `tests/flow.test.ts` (17) | Mock-Novac top-up, webhook replays, late "failed" events, bank-transfer deposits, sticker signing and revocation, boarding, checker verdicts (valid, repeat, screenshot, forged, expired), charges, settlements, activity |
 | `tests/money.test.ts`, `tests/signing.test.ts` (9) | Kobo maths and fee rounding; sticker, daily-code and rotating-code HMACs |
+| `tests/security.test.ts` (26) | Open-redirect payloads, spoof-resistant client IP, demo mode and secrets can't front a real database, webhook hardening (unexpected IP never touches the database, strict references) |
 | `tests/env.test.ts`, `tests/novac.test.ts` (4) | Production secret rules (32+ characters, demo mode off once Novac keys exist); Novac client behaviour |
 | `tests/session.test.ts` (2) | Sign-out expires the `__Host-` cookie with `Secure` and `Path=/` |
 | `scripts/e2e.mjs` (120) | Over real HTTP as student, vendor, checker and admin: access control, CSRF, open redirects, security headers, the **installable-app files** (manifest, icons, service worker, signed-in redirect), the full money journey, reversal, payouts, CSV, every page, and the reviews flow |
@@ -414,9 +421,9 @@ Do not use PGlite on serverless hosting: it is not persistent. Production needs 
 
 ## Status and roadmap
 
-**Working today:** the full product described above, deployed as a **live app with real Novac payments** and a **sandbox** for risk-free trying. It is covered by 55 unit and integration tests and 120 end-to-end checks, plus real-browser checks of sign-out and installation, and has positive results from real student testers (4.8 / 5 overall).
+**Working today:** the full product described above, deployed as a **live app with real Novac payments** and a **sandbox** for risk-free trying. It is covered by 87 unit and integration tests and 120 end-to-end checks, has had a three-part security review (see **[SECURITY.md](./SECURITY.md)**), plus real-browser checks of sign-out and installation, and has positive results from real student testers (4.8 / 5 overall).
 
-**Next:** faster payment confirmation, OAU imagery and short videos on the site, a real-device QA pass across more phones, and a dedicated security scan. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
+**Next:** faster payment confirmation, OAU imagery and short videos on the site, a real-device QA pass across more phones, and a third-party penetration test before large-scale use. The full prioritised list, with owners' checklists, is in **[HANDOFF.md](./HANDOFF.md)**.
 
 **Later:** menus and itemised receipts, split settlement straight to TMC, offline boarding, student-to-student transfers, merchant staff accounts, and a licensed stored-value partner for a production launch.
 
